@@ -133,10 +133,10 @@ function Stage({ variant, params, running }: StageProps) {
 
 export const virtualSlide: SlideDef = {
   ...meta,
-  question: 'How many rows does the browser need to open this table?',
-  problem: 'An invoice list renders every row it has. React creates a component for each, and the browser styles and lays out hundreds of thousands of elements. Seven rows fit on the screen.',
-  fix: 'Give the scroll area its full height, but render only the rows in view and a few on either side. While the user scrolls, React swaps rows in and out. The cost no longer depends on the length of the list.',
-  caveat: 'Find in page and printing see only the rendered rows, and screen readers need the row counts spelled out. Often, paging or better filters serve people better than a list this long.',
+  question: 'How many rows does the browser need to show at first?',
+  problem: 'Only seven invoices fit on screen, but React creates a component for every invoice. The browser then calculates styles and positions for hundreds of thousands of elements.',
+  fix: 'Give the scroll area its full height. Render only the visible rows and a few rows above and below them. As you scroll, React replaces rows that leave the screen. The work no longer depends on the length of the list.',
+  caveat: 'The browser can find and print only the rows that React renders. Give screen readers the total row count. For very long lists, people often find it easier to use pages or better filters.',
   library: {
     name: 'TanStack Virtual',
     url: 'https://tanstack.com/virtual/latest/docs/api/virtualizer',

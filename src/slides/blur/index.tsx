@@ -98,9 +98,9 @@ function Stage({ variant, params, running }: StageProps) {
 export const blurSlide: SlideDef = {
   ...meta,
   question: 'Does the blur finish within one frame?',
-  problem: 'An image editor blurs the photo while the user drags a slider. Each step multiplies and adds hundreds of millions of numbers. JavaScript works through the red, green, blue and alpha of each pixel one after the other.',
-  fix: 'Move the inner loops to WebAssembly and use SIMD instructions, which process four numbers at a time. One pixel fits exactly into one SIMD register. The source here is AssemblyScript, a TypeScript dialect, but Rust or C++ work the same way.',
-  caveat: 'Without SIMD, WebAssembly is often no faster than well-written JavaScript. It pays off for long loops over numbers in its own memory, not for strings, objects or many short calls. To keep the page smooth as well, run it in a worker.',
+  problem: 'As you drag the slider, the editor blurs the photo at each step. JavaScript processes each pixel one channel at a time. Each step takes hundreds of millions of multiplications and additions across the red, green, blue and alpha channels.',
+  fix: 'Move the inner loops to WebAssembly. Use SIMD instructions to process four numbers at once. One SIMD register holds all four channels of a pixel. This example uses AssemblyScript, a dialect of TypeScript. You can also use Rust or C++.',
+  caveat: 'Without SIMD, WebAssembly often runs no faster than well-written JavaScript. It works best for long loops over numbers in its own memory. Expect less benefit for strings, objects or many short calls. To keep the page responsive, run the code in a worker.',
   library: {
     name: 'AssemblyScript',
     url: 'https://www.assemblyscript.org/',

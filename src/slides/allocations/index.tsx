@@ -57,10 +57,10 @@ function Stage() {
 
 export const allocationsSlide: SlideDef = {
   ...meta,
-  question: 'Does a new colour need a new image?',
-  problem: 'A photo editor allocates another 1.28 MB of pixel storage for each of 48 colour previews. Replacing the last image releases the reference but still creates allocation pressure.',
-  fix: 'Allocate one output image per drag. Overwrite every pixel using the untouched source and send the result to the canvas.',
-  caveat: 'The graph sums requested pixel bytes. It cannot tell when garbage collection ran or whether it caused a pause. Inspect an allocation trace before attributing stutter to collection.',
+  question: 'Can you reuse the same image for every color?',
+  problem: 'A photo editor requests 1.28 MB of memory for each of 48 color previews. It drops the reference to the previous image but still requests new memory each time.',
+  fix: 'Create one output image per drag. For each preview, use the original image to overwrite every pixel in the output. Send the result to the canvas.',
+  caveat: 'The graph shows the total number of bytes the editor requested for pixels. It cannot tell you when garbage collection ran or whether it caused a pause. Look at an allocation trace before you blame a pause on garbage collection.',
   variants: {
     before: {
       label: 'allocate each frame', file: 'preview.ts',

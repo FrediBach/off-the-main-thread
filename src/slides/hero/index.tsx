@@ -45,9 +45,9 @@ function Stage() {
 export const heroSlide: SlideDef = {
   ...meta,
   question: 'When can the browser start fetching the main image?',
-  problem: 'An article inserts its image after the app starts, simulated here by a 500 ms delay. Even a small file has to wait until the browser knows its address.',
-  fix: 'Put the image in the initial HTML. Both versions give the same file high priority so the test isolates discovery. Check when the request starts and when the decoded image can paint.',
-  caveat: 'Each frame requests a fresh URL. Frame LCP is the last candidate observed during the demo and may be unavailable or refer to text. Verify the actual element on a full page. Giving many files high priority defeats the purpose.',
+  problem: 'The app adds the main image to an article after startup. This demo simulates startup with a 500 ms delay. Even for a small file, the browser must wait for the image address before it can start the download.',
+  fix: 'Put the image in the initial HTML. Both versions give the same file high priority. Only the time when the browser finds the image changes. Compare when the request starts and when the browser can paint the decoded image.',
+  caveat: 'Each frame requests a fresh URL. Frame LCP shows the last candidate for Largest Contentful Paint during the demo. It may refer to text or have no value. On the full page, find out which element the browser reports. If you give many files high priority, the image loses its advantage.',
   variants: {
     before: {
       label: 'insert after startup', file: 'article.html',

@@ -163,10 +163,10 @@ function Stage({ variant, running }: StageProps) {
 
 export const viewerSlide: SlideDef = {
   ...meta,
-  question: 'What does a faster next photo cost in memory?',
-  problem: 'A photo viewer decodes a picture when someone asks for it. It does so in a worker and nothing freezes, yet every click on “Next” is followed by a pause. While people look at a photo, the viewer does nothing, although it could guess what comes next.',
-  fix: 'Once a photo is on screen, decode its neighbours: first the next one, then the previous one. A click then only has to draw a bitmap that is ready. Let go of photos that are no longer neighbours, so memory does not grow with the album.',
-  caveat: 'It only helps if people look at a photo for longer than decoding takes. Set it to 50 ms, as if someone flicks through the album, to see the lead run out. The photos after the last click are decoded for nothing, and with files from a network that also costs data, so do less if the visitor has asked to save data. The memory shown here is calculated from the dimensions, not measured.',
+  question: 'How much extra memory does it take to show the next photo sooner?',
+  problem: 'Each time you click “Next”, a worker decodes the photo. The page stays responsive, but you wait for the picture. While you look at it, the worker sits idle.',
+  fix: 'As soon as a photo appears, decode the next photo and then the previous one. When you click, the viewer only needs to draw the bitmap. Release photos outside this group so memory use stays steady as the album grows.',
+  caveat: 'This helps only if you spend longer on a photo than the worker takes to decode it. Try 50 ms per photo to see what happens when you move faster. After the last click, the worker still decodes photos you never see. Network downloads also use data. If visitors ask to save data, preload fewer photos. The demo estimates memory use from image dimensions.',
   variants: {
     before: {
       label: 'decode after the click',

@@ -144,10 +144,10 @@ function Stage({ variant, params, running }: StageProps) {
 
 export const totalsSlide: SlideDef = {
   ...meta,
-  question: 'How much work up front saves time on every drag?',
-  problem: 'A sales dashboard shows the revenue for a range of dates. Each step of the slider filters the whole year and adds up what is left. The next step changes the range by a day and starts from zero, so the slider lags behind the pointer.',
-  fix: 'Go through the sales once and store the running total after each one. The revenue of any range is then the total at its end minus the total at its start. Two binary searches find those positions. That single pass prepares the answer to every range, so there is nothing to guess.',
-  caveat: 'It works for sums, counts and averages, but not for medians or for the highest value. The sales have to be sorted, a late or corrected one changes every total after it, and the totals take 8 bytes per sale. If people look at one range and leave, a simple loop is enough.',
+  question: 'How much time can you save by adding up sales in advance?',
+  problem: 'A dashboard shows revenue for a date range. Each time you move the slider, the app filters a year of sales and adds up the matches. Even a change of one day starts the calculation over, so the slider falls behind.',
+  fix: 'Go through the sales once. After each sale, store the running total. Use two binary searches to find the start and end of any date range. Subtract the total just before the range from the total at the end.',
+  caveat: 'This works for sums, counts and averages. It cannot give you the median or the highest value. Sort the sales first. A late or corrected sale changes every later total. The totals use 8 bytes per sale. If visitors view only one range, a simple loop is enough.',
   library: {
     name: 'DuckDB-Wasm',
     url: 'https://duckdb.org/docs/current/clients/wasm/overview',

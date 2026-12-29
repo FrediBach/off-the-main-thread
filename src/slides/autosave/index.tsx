@@ -167,10 +167,10 @@ function Stage({ variant, params, running, clearError }: StageProps) {
 
 export const autosaveSlide: SlideDef = {
   ...meta,
-  question: 'How often does a drag need to write to disk?',
-  problem: 'A whiteboard keeps its state in a store that saves itself to localStorage on each change. While someone drags a note, that is once per frame. Each time, the app turns the whole drawing into a string and writes it, and localStorage makes the main thread wait for both.',
-  fix: 'Save when the user pauses, and save only what changed. IndexedDB holds each shape as its own record and writes in the background. A long drag ends in one small write.',
-  caveat: 'If the tab crashes, the last moments since the previous save are lost. Save at once when the page is hidden, using the visibilitychange event, and tell people when their work is stored. For a few settings, localStorage is fine, but it is full at about 5 MB.',
+  question: 'How often do you need to save a note as you drag it?',
+  problem: 'The whiteboard saves every change to localStorage. When you drag a note, the app converts the entire drawing to a string and saves it once per frame. Both steps block the main thread.',
+  fix: 'When the user pauses, save only the shapes that changed. Store each shape as a separate record in IndexedDB. It writes in the background, so even a long drag ends with one small write.',
+  caveat: 'If the tab crashes, you lose changes since the last save. When the page becomes hidden, use the visibilitychange event to save right away. Tell users when the save finishes. For a few settings, localStorage works well. It holds about 5 MB.',
   library: {
     name: 'idb',
     url: 'https://github.com/jakearchibald/idb',

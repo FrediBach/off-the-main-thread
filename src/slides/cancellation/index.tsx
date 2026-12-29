@@ -65,10 +65,10 @@ function Stage() {
 
 export const cancellationSlide: SlideDef = {
   ...meta,
-  question: 'How long does the final query wait behind a discarded one?',
-  problem: 'An edit replaces a search after 40 ms. Both versions hide stale replies, but finishing the old scan before starting the next keeps the worker busy with results nobody wants.',
-  fix: 'Ask the worker for one block of 5,000 products at a time. After each reply, check the request number. If it changed, stop asking for blocks and start the latest query.',
-  caveat: 'Smaller blocks give faster cancellation at the cost of more messages. The obsolete row count includes work already done before the edit. Both versions use the same blocks.',
+  question: 'How long does the new search wait for the old one?',
+  problem: 'After 40 ms, an edit starts a new search. Both versions hide outdated results. But if the worker finishes the first search, the new search has to wait.',
+  fix: 'Ask the worker to search 5,000 products at a time. After each reply, compare the request number with the latest one. If the number changed, stop the old search. Start the latest one.',
+  caveat: 'Smaller blocks let you cancel sooner but require more messages. The count of obsolete rows includes rows the worker scanned before the edit. Both versions use the same blocks.',
   variants: {
     before: {
       label: 'discard the reply', file: 'count.ts',

@@ -109,9 +109,9 @@ function Stage({ variant, params, running }: StageProps) {
 export const graphSlide: SlideDef = {
   ...meta,
   question: 'How quickly can each version move the nodes one step?',
-  problem: 'A developer portal draws all modules of a codebase as a network. To untangle it, each node pushes all others away while links pull their ends together, step after step, a few hundred times. With 10,000 nodes, a single step has 50 million pairs to work out.',
-  fix: 'Calculate the forces in a compute shader, one run per node, all in parallel. The positions stay on the graphics card, where the same buffer feeds the drawing. JavaScript only says “next step”.',
-  caveat: 'The shader still compares every node with all others, just very fast. The Barnes-Hut algorithm skips most of these pairs and is worth trying on the CPU first. d3-force uses it, and in a worker it copes with a few thousand nodes.',
+  problem: 'A developer portal shows each module as a node in a network. At each step, nodes push each other apart and links pull connected nodes together. The graph takes a few hundred steps to settle. With 10,000 nodes, each step involves 50 million pairs.',
+  fix: 'Use a compute shader to calculate the forces for all nodes in parallel. Run it once per node. Keep the positions on the graphics card so it can draw from the same buffer. JavaScript only requests the next step.',
+  caveat: 'The shader still compares every pair of nodes. Try the Barnes-Hut algorithm on the CPU first. It skips most pairs. The d3-force library uses this algorithm and can handle a few thousand nodes in a worker.',
   library: {
     name: 'TypeGPU',
     url: 'https://docs.swmansion.com/TypeGPU/why-typegpu/',

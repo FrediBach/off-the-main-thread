@@ -65,10 +65,10 @@ function Stage({ variant, params }: StageProps) {
 
 export const joinSlide: SlideDef = {
   ...meta,
-  question: 'Which version visits fewer customers as the lists grow?',
-  problem: 'An order list needs each customer’s name, and the two come from different API calls. A find() inside a map() looks harmless and is instant with test data. But it walks the customer list again for every order, so ten times the data takes a hundred times as long.',
-  fix: 'Build a Map from customer id to customer once, then look each one up directly. Ten times the data now takes about ten times as long. Keep the first entry for each id so duplicate keys behave as they did with find().',
-  caveat: 'Look for this before reaching for anything else in this deck. A worker would only move the wait, and a pool of eight could cut it to an eighth at best. For a few dozen items, find() is perfectly fine.',
+  question: 'How many customer records does each version read as the lists grow?',
+  problem: 'The app gets orders and customer names from separate API calls. To find each name, map() calls find() on the customer list. This works well on small test lists, but the search starts over for every order. When both lists grow tenfold, the work grows a hundredfold.',
+  fix: 'Build a Map once with customer IDs as keys. Look up each customer by ID. For duplicate IDs, keep the first entry so the result matches find(). With ten times as much data, the work now takes about ten times as long.',
+  caveat: 'Look for repeated searches first. One worker moves the same wait off the main thread. Even eight workers can cut the time to one eighth at best. For a few dozen items, find() works well.',
   variants: {
     before: {
       label: 'find() for every order',

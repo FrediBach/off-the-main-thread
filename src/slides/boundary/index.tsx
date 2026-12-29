@@ -84,10 +84,10 @@ function Stage({ variant, params }: StageProps) {
 
 export const boundarySlide: SlideDef = {
   ...meta,
-  question: 'How much does copying strings cost compared with checking them?',
-  problem: 'A product import verifies the check digit of each barcode. The function was moved to WebAssembly, but the import is no quicker than with plain JavaScript, and in Chrome it is clearly slower. WebAssembly cannot read JavaScript strings, so each barcode is first encoded into its memory. For a check this short, that costs more than the check.',
-  fix: 'Move the data across once. The barcodes come from a file, which is bytes already. Copy those bytes into WebAssembly memory in one go and let a single call loop over them. No strings are created at all.',
-  caveat: 'The calls themselves are cheap; creating and copying the strings is what costs. If each item needs a lot of work, calling once per item is fine. Strings that already exist in JavaScript have to be encoded either way, which shrinks the gain.',
+  question: 'Does it take longer to copy a barcode or to check it?',
+  problem: 'A product import verifies the check digit of each barcode. WebAssembly takes at least as long as JavaScript and runs slower in Chrome. It cannot read JavaScript strings directly. Encoding each barcode in WebAssembly memory takes longer than the check itself.',
+  fix: 'The file already contains the barcodes as bytes. Copy those bytes into WebAssembly memory once. Use one call to loop over them without creating any strings.',
+  caveat: 'The calls cost little. Most of the time goes into creating and copying strings. If each item takes a lot of work, one call per item is fine. If you start with JavaScript strings, you still need to encode them, so you save less time.',
   library: {
     name: 'wasm-bindgen',
     url: 'https://github.com/wasm-bindgen/wasm-bindgen',

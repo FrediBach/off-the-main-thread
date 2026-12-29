@@ -78,9 +78,9 @@ function Stage({ variant, params }: StageProps) {
 export const spotlightSlide: SlideDef = {
   ...meta,
   question: 'How many elements need to respond to a pointer move?',
-  problem: 'A soft light follows the pointer across a task board. A script writes the position into two CSS variables on the root element. But custom properties are inherited, so with each move the browser has to update the style of every element on the page, although only one uses the values.',
-  fix: 'Set the variables on the element that uses them. The CSS stays the same, and the browser has one element to update instead of thousands.',
-  caveat: 'Variables on the root element are right for values that rarely change, such as theme colours. If a container has to carry a fast-changing value, register it with @property and inherits: false, so that its children are left out. They then no longer see the value either.',
+  problem: 'A spotlight follows the pointer across a task board. A script stores the pointer position in two CSS variables on the root element. All elements inherit the variables, so the browser updates every element’s style on each move. Only the spotlight uses the values.',
+  fix: 'Set the variables on the spotlight itself. Keep the same CSS. The browser now updates one element instead of thousands.',
+  caveat: 'Use the root element for values that rarely change, such as theme colors. If a container must hold a value that changes often, register it with @property and inherits: false. The children then skip the updates and lose access to the value.',
   variants: {
     before: {
       label: 'variables on the root element',

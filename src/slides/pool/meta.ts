@@ -12,7 +12,7 @@ const sizes = [...new Set([2, 4, spareCores].filter((n) => n <= spareCores))].so
 export const meta: SlideMeta = {
   id: 'worker-pool',
   chapter: 'Web Workers',
-  title: 'One worker thumbnails 48 photos one by one',
+  title: 'One worker resizes 48 photos in sequence',
   agent: {
     title: 'Spread independent items over a pool',
     prompt: 'When a worker handles many independent items one by one, use a pool. Reuse a pool sized to `Math.min(jobs.length, Math.max(1, (navigator.hardwareConcurrency || 4) - 1))`. Let each worker take the next item from a shared queue as soon as it is free, rather than splitting the list up front. Keep results in their original order, make sure one failed item does not stop the rest, and watch memory use when items are large.',

@@ -23,13 +23,13 @@ export function Cover() {
             Off the main thread
           </h1>
           <p className="mt-7 max-w-[46ch] text-lg leading-normal">
-            When JavaScript keeps the main thread busy, your typing and visual updates can fall behind. Try it below.
+            When JavaScript keeps the main thread busy, the browser can fall behind as you type or update the page.
           </p>
         </div>
         <section aria-labelledby="try" className="flex min-h-96 flex-col px-1">
           <h2 id="try" className="font-semibold">Feel a blocked thread</h2>
           <p className="mb-3.5 text-muted-foreground">
-            Type in the field, then block the thread while you keep typing. Your letters arrive late, all at once.
+            Start typing in the field. Block the main thread and keep typing. When the thread is free, the missing letters appear all at once.
           </p>
           <div className="display flex flex-1 flex-col"><FrameMonitor large /></div>
         </section>
@@ -76,9 +76,11 @@ export function Cover() {
         <div>
           <h2 className="font-semibold">Reading the meters</h2>
           <p className="mt-1 leading-relaxed">
-            The top meters show reference medians at default settings. Hover or focus a meter for its reference environment. Each step on the logarithmic scale
-            means roughly 3× more improvement in the first metric. All six light at 1,000×. Your results appear under
-            “This device”. Use the presentation button on a slide to focus on its primary result.
+            The top meters show the median results from reference tests with the default settings.
+            To see where a test ran, hover over its meter or focus it with the keyboard.
+            Each step on the scale means about three times the improvement in the first metric.
+            All six segments light up at 1,000×. Look under “This device” for your results.
+            Use the presentation button to focus on the main result.
           </p>
         </div>
       </section>

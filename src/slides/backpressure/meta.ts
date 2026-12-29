@@ -3,7 +3,7 @@ import type { SlideMeta } from '@/lib/bench/types'
 export const meta: SlideMeta = {
   id: 'backpressure',
   chapter: 'Web Workers',
-  title: 'Posting every batch at once still blocks the page',
+  title: 'Sending all the batches at once still blocks the page',
   agent: {
     title: 'Bound the number of batches in flight',
     prompt: 'If preparing or posting batches creates a burst of work, apply backpressure. Send a small number, then refill a slot only when a reply arrives. Preserve order by index and stop producing on cancellation or failure. Test the final partial batch. Compare peak outstanding calls, longest frame, time to cancel and throughput. Tune the limit on target devices.',

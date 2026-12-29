@@ -126,9 +126,9 @@ function Stage({ variant, running }: StageProps) {
 export const offscreenSlide: SlideDef = {
   ...meta,
   question: 'Can the chart keep moving while the rest of the page stalls?',
-  problem: 'A monitoring dashboard draws a scrolling chart in requestAnimationFrame. The drawing is cheap, but it waits in line behind everything else on the main thread. Each time React renders a big table, the chart stops and then jumps.',
-  fix: 'Pass the canvas to a worker with transferControlToOffscreen(). The worker has its own animation loop and its frames reach the screen without the main thread.',
-  caveat: 'The main thread is as busy as before, as its longest frame shows. This protects the chart, not the rest of the page. The canvas can be handed over only once, and you have to forward pointer events, sizes and theme changes to the worker.',
+  problem: 'A dashboard uses requestAnimationFrame to draw a scrolling chart. Drawing takes little time, but it must wait for other work on the main thread. Each time React renders a large table, the chart stops and then jumps.',
+  fix: 'Use transferControlToOffscreen() to pass the canvas to a worker. The worker runs its own animation loop. Its frames reach the screen without waiting for the main thread.',
+  caveat: 'The chart keeps moving, but the longest frame shows that the main thread stays just as busy. You can transfer the canvas only once. Forward pointer events, size changes and theme changes to the worker.',
   variants: {
     before: {
       label: 'draw on the main thread',

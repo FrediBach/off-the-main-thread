@@ -127,9 +127,9 @@ async function measureFrame(view: HTMLElement, hasListener: boolean) {
 export const scrollingSlide: SlideDef = {
   ...meta,
   question: 'Does the progress bar keep up with the photos?',
-  problem: 'Photos fade in as they enter the screen, and a bar shows the progress. A scroll listener updates both. Browsers scroll on a separate thread, so the page moves on while the effects wait for the main thread. When it is busy, people scroll through empty space.',
-  fix: 'Tie a CSS animation to the scroll position instead of to time. animation-timeline: scroll() follows the scroll area, view() follows an element’s way across the screen. With transform and opacity, the effect stays in step with the scrolling.',
-  caveat: 'CSS is not cheaper on a free main thread: with 3,000 photos it took 10 ms per frame, a careful listener 2 ms. So animate a few things, not thousands. JavaScript cannot see what CSS does while the page is blocked, so we filmed it: in one second, the listener’s bar changed once at most, the CSS bar 56 times. Older browsers need a fallback behind @supports.',
+  problem: 'A scroll listener fades photos into view and updates a progress bar. The browser scrolls on a separate thread, but the listener waits for the main thread. When that thread is busy, you scroll through blank space.',
+  fix: 'Link the CSS animation to the scroll position. Use animation-timeline: scroll() to follow the scroll area or view() to follow an element across the screen. Animate transform and opacity to keep the effects in step with the page.',
+  caveat: 'Limit the number of animations. With a free main thread and 3,000 photos, CSS took 10 ms per frame and an optimized listener took 2 ms. JavaScript cannot observe CSS while the page stalls, so we filmed it. In one second, the listener updated the bar at most once. CSS updated it 56 times. Use @supports to provide a fallback for older browsers.',
   variants: {
     before: {
       label: 'scroll listener',

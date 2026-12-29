@@ -4,7 +4,7 @@ import { formatNumber } from '@/lib/format'
 export const meta: SlideMeta = {
   id: 'worker-results',
   chapter: 'Web Workers',
-  title: 'The worker parses the JSON and the page still freezes',
+  title: 'The page freezes after a worker parses the JSON',
   agent: {
     title: 'Leave the data in the worker',
     prompt: 'Check what your workers post back. Large arrays of objects are rebuilt on the main thread, which can freeze the page although the work ran elsewhere. Keep the data in the worker and offer small async calls for what the screen needs, such as a count or one page of rows. Sort, filter and search there too. Give each request an id and ignore outdated replies. If the page needs every value, transfer typed arrays.',

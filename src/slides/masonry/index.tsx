@@ -77,10 +77,10 @@ function Stage({ variant, params, running }: StageProps) {
 
 export const masonrySlide: SlideDef = {
   ...meta,
-  question: 'How much work can a different order of reads and writes save?',
-  problem: 'A review wall gives each card a width, reads its height and places it in the shortest column. Reading offsetHeight right after changing a style makes the browser recalculate the layout on the spot, to give a correct answer. The loop does that once per card.',
-  fix: 'Split the loop: write all widths, read all heights, then write all positions. The first read triggers one layout, and the other reads reuse it. The cards end up in exactly the same places.',
-  caveat: 'If CSS grid, flexbox or columns can do the job, use them and skip the script. getBoundingClientRect(), scrollTop and getComputedStyle() can force a layout too. The graph estimates one layout per group of reads after writes. Check actual layout events in a DevTools trace.',
+  question: 'How many times does the browser need to calculate the layout?',
+  problem: 'For each review card, the app sets the width, reads the height and places the card in the shortest column. When the app reads offsetHeight right after a style change, the browser must calculate the layout again. This happens once per card.',
+  fix: 'Set all the widths first. Then read all the heights. Finally, set all the positions. The browser calculates the layout on the first read and reuses it for the rest. Each card ends up in the same place.',
+  caveat: 'If CSS grid, flexbox or columns can arrange the cards, skip the script. Calls to getBoundingClientRect() and getComputedStyle() or a read of scrollTop can also force layout. The graph assumes one layout per group of reads after writes. Use a DevTools trace to see the actual layout events.',
   variants: {
     before: {
       label: 'write and read in turn',

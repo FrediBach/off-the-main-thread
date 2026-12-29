@@ -49,10 +49,10 @@ function Stage() {
 
 export const splittingSlide: SlideDef = {
   ...meta,
-  question: 'What does a reader pay for an editor they never open?',
-  problem: 'An article imports an editing tool with 10,000 route suggestions. The browser must load that module before the article’s script can run.',
-  fix: 'Use a dynamic import when editing begins. This deck also loads the selected demo separately from the cover. The example opens the editor after half a second.',
-  caveat: 'The first edit can take longer. These local modules measure uncompressed source bytes and real module startup without network latency. Check compressed transfers and both cold and warm navigation on the deployed site.',
+  question: 'How much does the editor delay readers who never open it?',
+  problem: 'An article imports an editor with 10,000 route suggestions. The browser must load the entire module before it can run the article’s script.',
+  fix: 'When someone starts editing, load the editor with a dynamic import. This example opens it after half a second. This deck uses the same technique to load each demo separately from the cover.',
+  caveat: 'The first edit can take longer. This demo measures uncompressed source bytes and the time to start local modules without network delays. On the live site, measure compressed transfers. Try opening the page with an empty cache and again with a warm cache.',
   variants: {
     before: {
       label: 'static import', file: 'article.ts',

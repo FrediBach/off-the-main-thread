@@ -115,9 +115,9 @@ function Stage() {
 export const sharedSlide: SlideDef = {
   ...meta,
   question: 'How much work remains if the worker sends prices once per frame?',
-  problem: 'A worker receives market data and posts the new quotes 250 times a second. The main thread unpacks every object in every message, although the screen can show only the latest price at the next frame. Switch delivery to Once per frame to try sending just the latest prices.',
-  fix: 'Keep the prices in a SharedArrayBuffer that both threads can see. The worker overwrites them in place, and the page reads the current values once per frame. The worker stops sending a message for every price update. The page still copies a snapshot and allocates image data for each draw.',
-  caveat: 'First compare with sending the latest prices just once per frame. Shared memory requires a page that is cross-origin isolated through two response headers, which can break embeds and third-party scripts. Use Atomics for shared values: each price is safe on its own, but fields that must change together need a lock or a version counter.',
+  problem: 'A worker sends market prices to the page 250 times a second. The main thread unpacks every object in every message, but the next frame can show only the latest prices. Select “Once per frame” to send just those prices.',
+  fix: 'Store prices in a SharedArrayBuffer that both threads can read. The worker updates prices in place without sending a message for each change. Once per frame, the page reads the current prices. It still copies a snapshot and allocates image data for each draw.',
+  caveat: 'First compare shared memory with one message per frame. Shared memory requires two response headers for cross-origin isolation. These can break embedded content and third-party scripts. Use Atomics to update individual prices safely. If several fields must change together, use a lock or a version counter.',
   variants: {
     before: {
       label: 'post price messages',

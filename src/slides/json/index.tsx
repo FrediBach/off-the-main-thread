@@ -124,10 +124,10 @@ function Stage({ variant, params, running }: StageProps) {
 
 export const jsonSlide: SlideDef = {
   ...meta,
-  question: 'How much data has to cross threads to show six rows?',
-  problem: 'A log viewer already parses its huge JSON file in a worker. But then the worker posts all the events back. The browser packs every object on one side and rebuilds it on the other, and the rebuilding happens on the main thread.',
-  fix: 'Leave the data in the worker and ask it for what the screen needs. The page gets one page of events at a time. Sorting, filtering and searching move to the worker as well, next to the data.',
-  caveat: 'Everything that touches the data becomes asynchronous, so plan for loading states and outdated replies. Objects cannot be transferred like a buffer. If the page really needs all the values, send them as typed arrays.',
+  question: 'How much data must the worker send to display six rows?',
+  problem: 'A log viewer uses a worker to parse a large JSON file. The worker then sends every event back to the page. The browser packs each object in the worker and rebuilds it on the main thread. That last step blocks the page.',
+  fix: 'Keep the events in the worker. Let the worker sort, filter and search them. Request only one page of events at a time.',
+  caveat: 'The page now has to wait for each reply. Show when data is loading and handle outdated replies. The browser can transfer a buffer directly but must copy ordinary objects. If the page needs every value, send typed arrays.',
   library: {
     name: 'Comlink',
     url: 'https://github.com/GoogleChromeLabs/comlink',

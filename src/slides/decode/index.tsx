@@ -102,9 +102,9 @@ function Stage({ params }: StageProps) {
 export const decodeSlide: SlideDef = {
   ...meta,
   question: 'Can the page respond while the previews appear?',
-  problem: 'An upload form draws a preview of each photo on a canvas. The files are loaded in the background, but a loaded JPEG is still compressed. The browser unpacks it when drawImage() needs the pixels, on the main thread and at full size, for a preview as big as a stamp.',
-  fix: 'Give the file to a worker. It unpacks the photo with ImageDecoder and draws it small on a canvas of its own. The finished bitmap moves to the page without a copy, and drawing it there takes next to no time.',
-  caveat: 'If you only want to show pictures, you need no canvas: use an img element with decoding="async" and files of the right size. Use loading="lazy" only for offscreen images. Safari may lack ImageDecoder, so fall back to createImageBitmap(). Do not use that everywhere: Firefox runs it on the main thread even from a worker, which made this demo slower. Decode a few photos at a time, as each needs its full size in memory for a moment. The amount of image data here is calculated from the dimensions, not measured.',
+  problem: 'An upload form draws each preview on a canvas. The browser loads the JPEG in the background, but the file stays compressed. When drawImage() needs the pixels, the main thread decodes the full photo even for a tiny preview.',
+  fix: 'Send the file to a worker. The worker decodes the photo with ImageDecoder and draws a small preview on its own canvas. It transfers the bitmap to the page without a copy. The page can then draw it quickly.',
+  caveat: 'If you only display photos, use an img element with decoding="async" and files of the right size. Use loading="lazy" only for images off screen. If Safari lacks ImageDecoder, use createImageBitmap(). In Firefox, that call runs on the main thread even from a worker, so it slowed this demo down. Decode a few photos at a time. Each briefly needs enough memory for the full image. This demo estimates image bytes from the dimensions.',
   variants: {
     before: {
       label: 'draw the loaded image',

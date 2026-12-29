@@ -132,10 +132,10 @@ function Stage({ variant, params, running }: StageProps) {
 
 export const widgetsSlide: SlideDef = {
   ...meta,
-  question: 'Can you spot a layout change after the resize?',
-  problem: 'Widgets adapt to the space they get, not to the window, so each one uses a hook that observes its own width. But the browser reports a new width only after layout, and React renders after that. So one frame shows widgets in a layout that no longer fits.',
-  fix: 'Make each slot a container and write the breakpoints as @container rules. The browser picks the right layout while it does the layout anyway. The first frame is already right, and React has nothing to do.',
-  caveat: 'This is about correct frames and less code more than speed. One shared observer that only toggles classes is about as fast as CSS in our tests. A container query can change styles only. To render different content, you still need the width in JavaScript.',
+  question: 'Can you see the layout change after you resize the window?',
+  problem: 'Each widget adapts to the space it gets. The window width alone cannot tell React how much space that is. A hook tracks each widget’s width, but the browser reports it only after layout. By the time React updates the widget, the browser has shown one frame with the old layout.',
+  fix: 'Make each widget slot a container. Define the breakpoints with @container rules. The browser picks the right styles during layout, so the first frame fits without another React render.',
+  caveat: 'Container queries use less code and avoid the incorrect frame. In our tests, a single shared observer that switched classes ran about as fast as CSS. A container query can only change styles. If you need different content, JavaScript still needs the width.',
   variants: {
     before: {
       label: 'measure with a hook',

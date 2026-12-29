@@ -81,9 +81,9 @@ function Stage({ variant, params, running }: StageProps) {
 export const commentsSlide: SlideDef = {
   ...meta,
   question: 'How soon can you read the first comment?',
-  problem: 'A discussion with thousands of comments opens slowly, so a script hides whatever is off screen. But comments differ in length, so the script has to lay out all of them first to reserve the right space. That is the very work it was meant to avoid.',
-  fix: 'Set content-visibility: auto on blocks of 20 comments. The browser skips layout and paint for blocks that are not near the screen, and catches up as they scroll into view. contain-intrinsic-size gives it a rough height until it knows the real one.',
-  caveat: 'Do not set it on every single comment: with 5,000 of them, each scroll step took about 11 ms instead of 0.4 ms in our test. All nodes still exist, so extremely long lists need the approach from “A long table”. The scrollbar can shift while heights are estimates. In return, find in page still finds every comment, which the script’s hidden ones prevent.',
+  problem: 'A page with thousands of comments opens slowly. A script hides comments outside the screen, but each comment has a different height. To reserve enough space, the script still has to lay out every comment.',
+  fix: 'Set content-visibility: auto on groups of 20 comments. The browser waits until a group gets close to the screen before it lays out and paints the comments. Until then, contain-intrinsic-size gives the browser an estimated height.',
+  caveat: 'Group the comments. In our test with 5,000 comments, each scroll step took about 11 ms when we applied the rule to individual comments and 0.4 ms with groups. The scrollbar can shift as estimates change. The browser’s Find command can still find every comment, even those the script hides from search. All nodes stay in memory. For very long lists, see “A long table opens slowly”.',
   variants: {
     before: {
       label: 'hide with a script',

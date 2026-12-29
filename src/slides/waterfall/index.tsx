@@ -63,9 +63,9 @@ function Stage() {
 export const waterfallSlide: SlideDef = {
   ...meta,
   question: 'Which panel can you read first?',
-  problem: 'Four panels fetch their data in order. Sales and order count even request the same order list twice. Each mount waits for the one before it.',
-  fix: 'Start the three independent reads together. Share the orders promise and render each panel as soon as its own data arrives.',
-  caveat: 'These requests use fixed delays of 180 to 420 ms. The cache lasts one dashboard load. Real dashboards need per-panel error handling, refresh rules and limits on concurrency.',
+  problem: 'Each of four panels waits for the previous panel before it requests data. The sales and order count panels each request the same list of orders.',
+  fix: 'Start the three independent requests together. Share the promise for the orders between the two panels that need it. As each panel gets its data, display it.',
+  caveat: 'This demo uses fixed delays from 180 to 420 ms. It keeps the data for one dashboard load. In a live dashboard, handle errors for each panel. Decide when to refresh the data and how many requests can run at once.',
   library: {
     name: 'TanStack Query',
     url: 'https://tanstack.com/query/latest/docs/framework/react/guides/parallel-queries',

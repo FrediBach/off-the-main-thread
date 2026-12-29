@@ -4,10 +4,10 @@ import { ValidationStage } from '../batching'
 
 export const backpressureSlide: SlideDef = {
   ...meta,
-  question: 'Can the same number of messages cause a shorter pause?',
-  problem: 'Even with batches of 2,000 addresses, the page copies every batch into the worker queue in one burst. The worker only checks one batch at a time.',
-  fix: 'Keep two calls outstanding. Each reply frees a slot for the next batch. Place results at their original positions. This limits how much the page copies in one go.',
-  caveat: 'Too small a queue can leave the worker idle. Compare the longest frame and total time. Two slots are a starting point for this workload.',
+  question: 'Can you shorten the pause without sending fewer messages?',
+  problem: 'The page splits addresses into batches of 2,000 but copies them all into the worker queue at once. The worker processes one batch at a time.',
+  fix: 'Send two batches to start. Each time the worker replies, send the next batch. This limits how much data the page copies at once. Put each result back in its original position.',
+  caveat: 'If the queue is too short, the worker can sit idle. Start with two slots for this example. Compare the longest frame and the total time.',
   library: {
     name: 'p-limit',
     url: 'https://github.com/sindresorhus/p-limit',

@@ -159,10 +159,10 @@ function Stage({ variant, params }: StageProps) {
 
 export const chatSlide: SlideDef = {
   ...meta,
-  question: 'How much text gets parsed again as the answer grows?',
-  problem: 'An assistant streams its answer as Markdown. With each token, the app parses the whole text so far, highlights every code block and renders all of it again. The longer the answer, the more each new word costs, so the total grows with the square of its length.',
-  fix: 'Collect the tokens and update once per frame. Cut the text into blocks: a paragraph or code block that is finished will not change, so keep it. Only the last, still open block is parsed and rendered again.',
-  caveat: 'Some Markdown reaches back: a link definition or footnote at the end can change a paragraph further up. If you support those, parse the whole answer once more when it is complete. For short answers, updating once per frame is enough.',
+  question: 'How much text does the app parse again with each update?',
+  problem: 'An assistant sends a Markdown reply one token at a time. With each token, the app parses the entire reply so far, highlights every code block and renders it all again. Each update takes more work, so the total work grows with the square of the reply length.',
+  fix: 'Collect tokens until the next frame. Update the reply once per frame. Keep each finished paragraph or code block. Parse and render only the last, unfinished block again.',
+  caveat: 'A link definition or footnote at the end can change an earlier paragraph. If you support these features, parse the full reply again when it ends. For short replies, one update per frame is enough.',
   library: {
     name: 'Streamdown',
     url: 'https://streamdown.ai/docs',

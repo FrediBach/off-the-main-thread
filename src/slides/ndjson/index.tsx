@@ -104,9 +104,9 @@ function Stage({ params }: StageProps) {
 export const ndjsonSlide: SlideDef = {
   ...meta,
   question: 'Can you see a booking before the download finishes?',
-  problem: 'A hotel group loads all its bookings as one JSON array. The first rows arrive after a moment, but response.json() needs the closing bracket before it returns anything. So people look at an empty table for the whole download, and then the main thread parses everything in one go.',
-  fix: 'Send one JSON object per line, a format called NDJSON. A worker reads the response as a stream, parses each line as it arrives and sends the page the rows to show and the totals so far.',
-  caveat: 'The download does not get faster, and the server has to write rows as it finds them. Compression or a proxy may hold the data back, so check that it really arrives in pieces. An error can occur halfway, after the status 200. For small replies, use response.json(). The network here is imitated: 50 Mbit/s, with the same bookings in both formats.',
+  problem: 'A hotel group downloads all bookings as one JSON array. The first rows arrive quickly, but response.json() waits for the closing bracket. The table stays empty throughout the download. Then the main thread parses the entire array at once.',
+  fix: 'Send one JSON object per line. This format is called NDJSON. A worker reads the stream and parses each line as it arrives. It sends the page the rows to display and the running totals.',
+  caveat: 'The download takes just as long. The server must send rows as it finds them. Compression or a proxy can delay delivery, so make sure that rows arrive in chunks. Errors can occur midway through a response even after a 200 status. For small responses, use response.json(). This demo simulates a 50 Mbit/s connection with the same bookings in both formats.',
   variants: {
     before: {
       label: 'wait for the whole reply',

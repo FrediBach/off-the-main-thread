@@ -58,9 +58,9 @@ function Stage() {
 export const historySlide: SlideDef = {
   ...meta,
   question: 'How much data do you need to show nine peak levels?',
-  problem: 'A recorder keeps nine two-megabyte samples to plot their peaks. Only the latest recording can be replayed, yet the history holds every buffer in memory.',
-  fix: 'Save the peak when each recording finishes. Drop older buffers and keep their summaries. This deck does the same with benchmark timelines.',
-  caveat: 'Older recordings can no longer be replayed. The chart counts reachable sample bytes, excluding object overhead. To check actual reclamation, compare heap snapshots after collection.',
+  problem: 'A recorder keeps nine samples of two megabytes each to plot their peak levels. You can only replay the latest recording, but all nine audio buffers stay in memory.',
+  fix: 'When a recording ends, save its peak level. Keep only the latest audio buffer and the peak levels for older recordings. This deck also keeps summaries of past benchmark runs.',
+  caveat: 'You cannot replay older recordings once you discard their buffers. The chart counts sample bytes the app can still reach. It excludes the memory for the objects themselves. To see how much memory the browser freed, compare heap snapshots after garbage collection.',
   variants: {
     before: {
       label: 'keep every recording', file: 'history.ts',

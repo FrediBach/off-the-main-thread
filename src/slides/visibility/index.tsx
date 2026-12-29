@@ -73,10 +73,10 @@ function Stage() {
 
 export const visibilitySlide: SlideDef = {
   ...meta,
-  question: 'How many charts need a new picture on each frame?',
-  problem: 'A dashboard redraws six charts when only one is visible. Scrolling hides the pixels but the drawing loop still runs.',
-  fix: 'Observe each chart in the scroll container and draw only the visible ones. On return, draw the current state. Pause visual loops while the tab is hidden.',
-  caveat: 'Visibility notifications arrive asynchronously. Keep essential processing separate. This measures calls and time spent issuing drawing commands, excluding later GPU work.',
+  question: 'How many charts need an update each frame?',
+  problem: 'The dashboard redraws six charts even when you can see only one. Scrolling a chart out of view leaves its drawing loop running.',
+  fix: 'Track which charts you can see in the scroll area. Draw only those charts. When a chart comes back into view, draw its current state. When the tab is hidden, pause the drawing loops.',
+  caveat: 'The browser reports visibility changes after they happen. Keep essential work separate from drawing. This demo counts drawing calls and measures how long it takes to issue them. It excludes later work on the GPU.',
   library: {
     name: 'react-intersection-observer',
     url: 'https://github.com/thebuilder/react-intersection-observer',

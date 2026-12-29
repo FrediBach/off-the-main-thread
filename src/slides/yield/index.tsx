@@ -92,10 +92,10 @@ function Stage({ variant, params }: StageProps) {
 
 export const yieldSlide: SlideDef = {
   ...meta,
-  question: 'Can you select text while the matches appear? What happens to completion time?',
-  problem: 'A support tool marks every match in a long chat transcript. The loop touches thousands of DOM nodes in one task, and until it ends the browser cannot scroll, react to clicks or paint. Workers have no access to the DOM, so this code has to stay where it is.',
-  fix: 'Cut the loop into slices of about 10 ms. After each one, wait for the next animation frame, then call scheduler.yield(). The browser handles input and paints, and your loop resumes ahead of other queued tasks.',
-  caveat: 'The whole job may take longer, and users can see it half finished. scheduler.yield() alone finishes sooner and lets clicks through, but Chrome may then run many slices before it paints again.',
+  question: 'Can you select text as matches appear? How long does the full search take?',
+  problem: 'A support tool highlights every match in a long chat. One task updates thousands of nodes in the page’s document object model (DOM). Until it ends, the browser cannot scroll, handle clicks or paint. Workers cannot access the DOM, so the updates must stay on the main thread.',
+  fix: 'Split the loop into steps of about 10 ms. After each step, wait for the next animation frame. Then call scheduler.yield(). The browser can handle input and paint before the loop resumes ahead of other queued tasks.',
+  caveat: 'The work may take longer overall, and users can see partial results. Calling scheduler.yield() alone finishes sooner and still lets the browser handle clicks. But Chrome may run several steps before it paints again.',
   variants: {
     before: {
       label: 'one long task',

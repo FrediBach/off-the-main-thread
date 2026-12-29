@@ -4,7 +4,7 @@ import { formatNumber } from '@/lib/format'
 export const meta: SlideMeta = {
   id: 'search-as-you-type',
   chapter: 'Web Workers',
-  title: 'Search as you type swallows keystrokes',
+  title: 'Letters appear late as you search',
   agent: {
     title: 'Skip outdated requests',
     prompt: 'When every keystroke or drag step triggers heavy work, run it in a worker with at most one job in flight. While it runs, remember only the newest input, and start that when the job ends. Increment a request ID on every edit, including clear. Clear old results, show a pending state for nonempty queries and publish only replies matching the current ID. Do not queue every input, and do not rely on debouncing alone, because it delays every result. Measure the time from key press to paint, and from the last key to the final results.',

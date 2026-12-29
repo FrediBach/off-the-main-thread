@@ -215,9 +215,9 @@ function Stage({ variant, params, running }: StageProps) {
 export const filterSlide: SlideDef = {
   ...meta,
   question: 'Which parts of the page need to render for each key?',
-  problem: 'A staff directory keeps the filter text in the state of its page component. When state changes, React renders that component and everything below it. So each letter also renders the list and the holiday calendar of all staff, which has nothing to do with the filter. The letter appears only when all of that is done.',
-  fix: 'Move the state down into a component that holds just the field and the list, so the calendar is left alone. Pass the text to the list through useDeferredValue and memoise the list. React then shows the letter first and renders the list in slices that the next key can interrupt.',
-  caveat: 'The list can lag a moment behind the field. useDeferredValue has no effect without memo, as the list would render right away anyway. The React Compiler can add the memoisation for you, but state in the right place needs none. If the list itself is very long, render fewer rows first.',
+  problem: 'A staff directory stores the filter text in the page component. With each keystroke, React renders the page and all its children again. Even the holiday calendar renders again, though the filter only affects the staff list. The letter appears after all that work.',
+  fix: 'Keep the filter state in a component that contains only the field and the list. This leaves the calendar alone. Pass the text through useDeferredValue and wrap the list in memo. React shows the letter first. It then renders the list in steps that the next keystroke can interrupt.',
+  caveat: 'The list can briefly lag behind the field. Without memoization, the list renders immediately even with useDeferredValue. The React Compiler can add memoization for you. Moving the state alone protects the calendar. If the list is very long, start by rendering fewer rows.',
   variants: {
     before: {
       label: 'state in the page',

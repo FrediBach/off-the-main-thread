@@ -99,10 +99,10 @@ function Stage({ variant, params, running }: StageProps) {
 
 export const vectorsSlide: SlideDef = {
   ...meta,
-  question: 'How much does SIMD change the search time?',
-  problem: `A help centre searches by meaning, in the browser, so questions stay private and work offline. Each article is a vector of ${DIMS} numbers, and each question is compared with all of them. The search repeats as the user types and has to fit into a 16 ms frame. JavaScript has no SIMD, so it adds up the products one at a time.`,
-  fix: 'Compute the similarities in WebAssembly, four numbers per instruction and sixteen per loop step. The vectors live in WASM memory from the start, so a search passes only a few pointers.',
-  caveat: 'Both versions read the same memory here. If you copied the vectors into WASM for every search, the copy would eat the gain. Beyond a few hundred thousand vectors, use a real index such as HNSW so that you compare fewer of them.',
+  question: 'How much time does the search take with and without SIMD?',
+  problem: `A help center searches articles by meaning in the browser. Questions stay private, and search works offline. Each article is a vector of ${DIMS} numbers. Each time you type, the app compares your question with every vector. It has 16 ms to finish within one frame. JavaScript lacks SIMD instructions to process several numbers at once, so it adds the products one at a time.`,
+  fix: 'Use WebAssembly to compare vectors. SIMD instructions process four numbers at once, so each loop step handles sixteen numbers. Store the vectors in WebAssembly memory from the start. Each search then passes only a few pointers.',
+  caveat: 'Both versions read the same memory. Copying the vectors into WebAssembly for every search cancels out the savings. If you have more than a few hundred thousand vectors, use an index such as HNSW to compare fewer vectors.',
   library: {
     name: 'ONNX Runtime Web',
     url: 'https://onnxruntime.ai/docs/tutorials/web/',

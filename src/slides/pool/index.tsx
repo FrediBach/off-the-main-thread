@@ -68,9 +68,9 @@ function Stage({ variant, params }: StageProps) {
 export const poolSlide: SlideDef = {
   ...meta,
   question: 'How much time can extra workers save on this device?',
-  problem: 'A gallery upload shrinks photos in a worker before sending them. The page stays responsive, but the worker takes the photos in turn and the rest of the processor sits idle.',
-  fix: 'Start several workers and let each one take the next photo as soon as it is free. The photos do not depend on each other, so the time drops almost in step with the number of cores.',
-  caveat: 'Each worker needs its own memory and start-up time, so keep the pool alive and reuse it. More workers than cores gains nothing. Many processors mix fast and slow cores, so expect less than a perfect split.',
+  problem: 'Before a gallery uploads photos, a worker shrinks each one. The page stays responsive, but the worker handles one photo at a time while other CPU cores sit idle.',
+  fix: 'Start several workers. As each worker finishes, give it the next photo. The photos are independent, so doubling the number of cores can nearly halve the time.',
+  caveat: 'Each worker needs memory and time to start. Keep the workers alive so you can reuse them. Extra workers beyond the number of cores do not help. Many processors have both fast and slow cores, so the work rarely splits evenly.',
   library: {
     name: 'workerpool',
     url: 'https://github.com/josdejong/workerpool',

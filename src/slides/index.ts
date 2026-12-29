@@ -103,7 +103,7 @@ export interface Page {
 export const skillPage: Page = {
   id: 'performance-skill',
   chapter: 'For agents',
-  title: 'Everything in this deck as a skill for your agent',
+  title: 'Give your coding agent the prompts from this deck',
 }
 
 /** All stops in the deck: the slides, then the skill made from their prompts. */

@@ -139,9 +139,9 @@ function Stage({ variant, params, running }: StageProps) {
 export const scatterSlide: SlideDef = {
   ...meta,
   question: 'How many frames can this device draw while you zoom?',
-  problem: 'An operations team explores a day of requests, one dot per request, to spot outliers that averages hide. Canvas 2D draws one dot per call. At a million dots, that is a million calls for every frame, and panning turns into a series of stills.',
-  fix: 'Upload the points once and draw them all with a single instanced WebGPU call. Panning and zooming change three numbers. The graphics card works out where each dot goes.',
-  caveat: 'You give up conveniences: text, axes and hit testing are yours to build, usually as HTML or SVG on top. Test Canvas 2D first. The crossover depends on your marks and devices.',
+  problem: 'An operations team plots one dot per request for a day to spot outliers that averages hide. Canvas 2D needs one call per dot. With a million dots, each frame takes a million calls, so the plot jumps as you pan.',
+  fix: 'Upload the points once. Use one instanced WebGPU call to draw them all. When you pan or zoom, only three numbers change. The graphics card calculates each dot’s position.',
+  caveat: 'You must add text, axes and a way to tell which dot the pointer touches. An HTML or SVG layer on top usually works. Test Canvas 2D first. When WebGPU becomes faster depends on the shapes you draw and the devices you use.',
   library: {
     name: 'deck.gl’s ScatterplotLayer',
     url: 'https://deck.gl/docs/api-reference/layers/scatterplot-layer',

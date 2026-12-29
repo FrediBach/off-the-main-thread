@@ -150,9 +150,9 @@ function Stage({ variant, params, running }: StageProps) {
 export const searchSlide: SlideDef = {
   ...meta,
   question: 'When do the letters appear, and when do the right matches arrive?',
-  problem: 'An electronics shop filters its whole catalogue on each keystroke and forgives typos. One search takes longer than the pause between two keys, so letters show up late and the delay grows with every one typed.',
-  fix: 'Search in a worker, with at most one search in flight. While it runs, remember only the newest query. Searches for text the user has already typed past never start.',
-  caveat: 'A plain queue in a worker keeps typing smooth but still works through every outdated query. Skipping them is what makes the results catch up. Debouncing helps too, though it delays every search.',
+  problem: 'An electronics store searches its entire catalog after each keystroke and allows for typos. A search takes longer than the pause between keystrokes, so the delay before you see each letter keeps growing.',
+  fix: 'Run one search at a time in a worker. While it runs, keep only the latest query. When the worker finishes, it can skip all the queries you already changed.',
+  caveat: 'A worker can keep typing smooth even if it processes every query. To make the results catch up, skip outdated queries. Waiting for a pause in typing also helps, but it delays every search.',
   variants: {
     before: {
       label: 'search on every key',

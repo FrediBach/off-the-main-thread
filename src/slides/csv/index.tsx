@@ -80,10 +80,10 @@ function Stage() {
 
 export const csvSlide: SlideDef = {
   ...meta,
-  question: 'Can you select text during the import? Watch the longest frame and the time to finish.',
-  problem: 'Someone uploads a year of orders. Your code parses the file, checks each row and sums the revenue. That is pure computation, and while it runs on the main thread nothing else in the tab responds.',
-  fix: 'Hand the File to a worker and do everything there. A File or Blob is only a reference, so sending it costs almost nothing. The worker reads and parses it, then posts back a small summary.',
-  caveat: 'A worker can keep the page responsive even when the import takes just as long. Starting the worker takes time and is excluded here. Send back the result you need to show, not every parsed row, or copying the rows will freeze the page instead.',
+  question: 'Can you select text during the import? Compare the longest frame and the total import time.',
+  problem: 'When you upload a year of orders, the app parses the file, checks each row and adds up the revenue. While the main thread does this work, the tab stops responding.',
+  fix: 'Send the File to a worker. A File or Blob only passes a reference, so this costs very little. Let the worker read and parse the file. Ask it to return a short summary.',
+  caveat: 'The page can stay responsive even if the import takes just as long. These times exclude worker startup. Return only what the page needs to show. If you copy every row back, the page can freeze again.',
   library: {
     name: 'Papa Parse',
     url: 'https://www.papaparse.com/docs',

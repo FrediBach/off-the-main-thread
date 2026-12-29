@@ -77,9 +77,9 @@ function Stage({ variant, running }: StageProps) {
 export const loaderSlide: SlideDef = {
   ...meta,
   question: 'Which bar keeps moving while the app starts?',
-  problem: 'An app shows a moving bar while it starts. The bar is moved by a script, and starting up is exactly when the main thread is busiest. The bar gets stuck, and people think the app has crashed.',
-  fix: 'Describe the movement with @keyframes and animate only transform or opacity. The browser hands such an animation to its compositor thread, which keeps it going however busy the page is.',
-  caveat: 'Animating left, width or height in CSS does not help: those need layout on the main thread and freeze as well. Startup is not any faster either, it only looks alive. We filmed this slide during a 1.5 s block: the script’s bar stood still, the CSS bar showed 87 different pictures.',
+  problem: 'A script moves a bar while the app starts. Startup keeps the main thread busy, so the script cannot move the bar. The app looks as if it crashed.',
+  fix: 'Define the movement with @keyframes. Animate only transform or opacity. The browser can run this animation on its compositor thread even when the main thread is busy.',
+  caveat: 'Changes to left, width or height still need layout on the main thread, so those animations freeze too. The app takes just as long to start. We filmed a 1.5 s pause. The script could not move its bar, but the CSS bar showed 87 distinct frames.',
   variants: {
     before: {
       label: 'moved by a script',

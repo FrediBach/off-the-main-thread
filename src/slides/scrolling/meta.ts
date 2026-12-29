@@ -4,7 +4,7 @@ import { formatNumber } from '@/lib/format'
 export const meta: SlideMeta = {
   id: 'scroll-effects',
   chapter: 'Modern CSS',
-  title: 'Scroll effects lag behind the scrolling',
+  title: 'Photos appear late as you scroll',
   agent: {
     title: 'Drive scroll effects with CSS',
     prompt: 'Replace scroll listeners that only fade, move or scale elements with `animation-timeline: view()` or `scroll()`, and animate only `transform` and `opacity`. Declare `animation-timeline` after the `animation` shorthand, which resets it. Wrap it in `@supports (animation-timeline: view())`, so that content stays visible in other browsers, and turn it off for `prefers-reduced-motion`. Use it for a few elements, not for thousands.',

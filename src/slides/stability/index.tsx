@@ -42,9 +42,9 @@ function Stage() {
 export const stabilitySlide: SlideDef = {
   ...meta,
   question: 'Will the ticket link stay under your pointer?',
-  problem: 'Platform information arrives 800 ms after a ticket page opens. Inserting the panel above the link pushes the ticket out from under the pointer.',
-  fix: 'Reserve the height of the panel before the first paint. Do the same for responsive images with intrinsic width and height, or use aspect-ratio for an embed.',
-  caveat: 'Empty space can linger if the data never arrives. The score covers one shift window inside this frame. Check page CLS over a complete visit, including later updates.',
+  problem: 'Platform details arrive 800 ms after the ticket page opens. The page inserts them above the ticket link and pushes it away from your pointer.',
+  fix: 'Reserve space for the panel before the browser first paints the page. For responsive images, specify the original width and height. For embedded content, use aspect-ratio.',
+  caveat: 'If the data never arrives, the space can stay empty. This score covers one group of layout shifts in this frame. Measure Cumulative Layout Shift (CLS) over a full page visit to include later updates.',
   variants: {
     before: {
       label: 'collapse the empty slot', file: 'ticket.css',

@@ -24,9 +24,9 @@ export function SkillView() {
         <h1 className="text-[2rem] leading-[1.08] font-bold tracking-[-0.04em] text-balance">{skillPage.title}</h1>
         <div className="mt-5 max-w-[62ch] space-y-4 text-[0.98rem] leading-relaxed">
           <p>
-            Coding agents write more and more of our front ends. This skill gives them the prompts from all
-            the other slides. Ask for a review to get a diagnosis and a way to reproduce the issue without changing files.
-            For implementation, ask it to measure a real interaction before and after a change.
+            This skill combines the prompts from all the lessons. For a review, ask your agent to explain the slowdown
+            and show you how to reproduce it without changing any files. If you want the agent to fix the problem,
+            ask it to measure the same interaction before and after the change.
           </p>
           <section>
             <h2 className="font-semibold">Use it in Claude Code</h2>
@@ -53,9 +53,9 @@ export function SkillView() {
         <section className="mt-6 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">
           <h2 className="font-semibold text-foreground">Trade-off</h2>
           <p>
-            A skill gives an agent good habits, not measurements. Without a browser and realistic data it can only guess
-            where the time goes, so ask for numbers before and after. If you need just one technique, the prompt on its
-            slide is shorter and more direct.
+            The agent needs a browser and realistic data to measure where the time goes.
+            Ask for the results before and after the change. If you only need one technique,
+            use the shorter prompt on that slide.
           </p>
         </section>
       </div>

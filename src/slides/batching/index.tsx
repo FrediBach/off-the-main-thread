@@ -126,10 +126,10 @@ export function ValidationStage({ params, compareQueue = false }: StageProps & {
 
 export const batchingSlide: SlideDef = {
   ...meta,
-  question: 'What happens to total time when one message carries many rows?',
-  problem: 'An address import checks the email, postcode and IBAN of each row in a worker, with one message per row. Checking a row takes a few microseconds. Packing, queueing and unpacking its messages takes longer, and much of that lands on the main thread.',
-  fix: 'Send rows in batches and return one compact typed array per batch. The validation is the same, with a tiny fraction of the messages.',
-  caveat: 'One giant batch is not ideal either: you get no progress, cannot cancel, and pay for one big copy. Aim for batches that take the worker roughly 5 to 50 ms.',
+  question: 'How does the total time change if you send several rows per message?',
+  problem: 'An app sends each address to a worker in a separate message. The worker checks the email address, postal code and IBAN in a few microseconds. The app spends longer packing, queuing and unpacking messages. The main thread does much of that work.',
+  fix: 'Send the rows in batches. Return one compact typed array per batch. The worker runs the same checks with far fewer messages.',
+  caveat: 'If you send one large batch, the app must copy it all at once. You cannot track progress or cancel the work. Aim for batches that take the worker about 5 to 50 ms each.',
   library: {
     name: 'TanStack Pacer',
     url: 'https://tanstack.com/pacer/latest/docs/guides/batching',

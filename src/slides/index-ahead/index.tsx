@@ -144,9 +144,9 @@ function Stage({ variant, params, running }: StageProps) {
 export const indexAheadSlide: SlideDef = {
   ...meta,
   question: 'When do you see the first matches? What if you never search?',
-  problem: 'A help centre searches its articles in the browser. The index for that is built when it is first needed, which is at the first key. A worker does it, so nothing freezes, but the results have to wait for it. Until then the page sat idle while the visitor was reading.',
-  fix: 'Build the index as soon as the page has opened and has nothing urgent left to do. requestIdleCallback() tells you when. The search itself stays the same. If someone types before the index is ready, they wait only for the rest of it.',
-  caveat: 'Visitors who never search pay for the index too, in battery and memory. If few of them search, wait for a sign such as focus on the field. If the articles rarely change, build the index when you deploy and send it as a file. Safari may lack requestIdleCallback(), so have a timeout as a fallback. Both versions use the worker here, so the difference is only when the work happens.',
+  problem: 'A help center searches articles in the browser. While you read, the page sits idle. Only when you type the first letter does a worker build the search index. The page stays responsive, but the results have to wait.',
+  fix: 'After the page opens, use requestIdleCallback() to start the index when the browser has no urgent work. Keep the search itself the same. If you type before the index is ready, you wait only for the remaining work.',
+  caveat: 'The index uses battery power and memory even if you never search. If few visitors search, wait until the search field gets focus. If articles rarely change, build the index at deployment and send it as a file. If Safari lacks requestIdleCallback(), use a timeout. Both versions use a worker. Only the start time changes.',
   library: {
     name: 'FlexSearch',
     url: 'https://github.com/nextapps-de/flexsearch',

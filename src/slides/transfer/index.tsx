@@ -106,9 +106,9 @@ function ThreadBox({ name, holds, megabytes }: { name: string; holds: boolean; m
 export const transferSlide: SlideDef = {
   ...meta,
   question: 'How much time does the main thread spend sending pixels?',
-  problem: 'A photo editor moved its filters into a worker and still stutters. By default postMessage copies its data. One 24 megapixel photo is 96\u00a0MB of raw pixels, copied once on the way there and again on the way back, and the main thread does its share both times.',
-  fix: 'List the buffer as transferable. The browser hands over ownership of the memory instead of copying it, which takes about as long for one gigabyte as for one kilobyte.',
-  caveat: 'After a transfer, the sender’s buffer is empty: its length is 0. If you still need the pixels, have the worker transfer them back, as this demo does. ArrayBuffer, ImageBitmap and OffscreenCanvas can be transferred, plain objects cannot.',
+  problem: 'A photo editor still stutters after it moves filters to a worker. By default, postMessage copies the data. A 24-megapixel photo contains 96\u00a0MB of raw pixels. The main thread helps copy them on the way to the worker and again on the way back.',
+  fix: 'Add the buffer to the transfer list. The browser transfers ownership of the memory without copying the pixels. A gigabyte takes about as long to transfer as a kilobyte.',
+  caveat: 'After the transfer, the sender’s buffer has a length of 0. If you need the pixels again, ask the worker to transfer them back as this demo does. You can transfer an ArrayBuffer, ImageBitmap or OffscreenCanvas. You cannot transfer plain objects.',
   library: {
     name: 'Comlink',
     url: 'https://github.com/GoogleChromeLabs/comlink#comlinktransfervalue-transferables-and-comlinkproxyvalue',

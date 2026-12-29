@@ -4,7 +4,7 @@ import { formatNumber } from '@/lib/format'
 export const meta: SlideMeta = {
   id: 'batching',
   chapter: 'Web Workers',
-  title: 'Thousands of tiny messages cancel out the worker',
+  title: 'Sending messages takes longer than checking addresses',
   agent: {
     title: 'Batch small messages',
     prompt: 'If a worker gets thousands of small messages, send batches instead. Choose a size that keeps the worker busy for about 5 to 50 ms, so that progress and cancelling still work. Return one typed array per batch and transfer its buffer. Compare the number of messages and the main thread time before and after. When an item takes only microseconds, the messages cost more than the work.',

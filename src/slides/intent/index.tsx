@@ -190,10 +190,10 @@ function Stage({ variant, running }: StageProps) {
 
 export const intentSlide: SlideDef = {
   ...meta,
-  question: 'How much extra work buys a shorter wait after a click?',
-  problem: 'Each report in this list is calculated from all orders when someone clicks it. That happens in a worker, so the page stays responsive, but the report still appears late. The pointer was already resting on the row before the click, and that time went unused.',
-  fix: 'Start when the pointer rests on a row for a moment, when the row gets focus, or at the latest when the button goes down. The click then picks up a calculation that is finished or well under way. On a touch screen there is no hovering, but the press still gives you a small head start.',
-  caveat: 'A wrong guess is wasted work, and it can hold up the right one. Raise the number of other rows to see the bill. Prepare only what has no side effects, never an order or a deletion. Throw the result away if the data may have changed. If you can make the work itself fast enough, do that first.',
+  question: 'How much extra work does the app do to open reports sooner?',
+  problem: 'When you click a report, a worker calculates it from all the orders. The page stays responsive, but you still wait for the report. The app could start work while the pointer rests on the row before the click.',
+  fix: 'Start the calculation when the pointer pauses on a row or the row gets focus. Start no later than the button press. By the time you click, the worker may have finished or done much of the work. On a touch screen, the press still saves a little time.',
+  caveat: 'A wrong guess wastes work and can delay the report you want. Increase the number of other rows to see the cost. Prepare only actions with no side effects. Never place an order or delete data in advance. If the data may have changed, discard the result. If you can speed up the calculation itself, do that first.',
   library: {
     name: 'TanStack Router',
     url: 'https://tanstack.com/router/latest/docs/framework/react/guide/preloading',

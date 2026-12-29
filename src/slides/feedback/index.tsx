@@ -82,10 +82,10 @@ function Stage({ variant, running }: StageProps) {
 
 export const feedbackSlide: SlideDef = {
   ...meta,
-  question: 'How soon can you tell the page heard your click?',
-  problem: 'A report sets its status to Exporting and immediately does 160 ms of simulated work. The browser cannot show the update until the handler returns.',
-  fix: 'Show feedback, give the browser a chance to paint and then work in short slices. Use “Try export” to see how long a real click waited before the handler, during it and until the next paint.',
-  caveat: 'Finishing can take longer. Run measures scripted feedback at a paint opportunity. Real click timings are rounded and short events may be omitted. Page INP considers interactions across a visit.',
+  question: 'How soon do you see a response to your click?',
+  problem: 'When you click “Try export”, the app sets the status to “Exporting…”. The click handler then simulates 160 ms of work. The browser cannot show the new status until the handler returns.',
+  fix: 'Set the status first. Give the browser a chance to paint it. Then do the work in short steps. Select “Try export” to compare the wait before the handler starts, the time it runs and the delay until the next paint.',
+  caveat: 'The export can take longer overall. “Run” starts the export from a script and measures the delay until the browser can paint. The browser rounds real click times and may omit short events. Interaction to Next Paint (INP) covers interactions across the visit.',
   variants: {
     before: {
       label: 'work before paint', file: 'export.ts',

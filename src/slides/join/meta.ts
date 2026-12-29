@@ -4,7 +4,7 @@ import { formatNumber } from '@/lib/format'
 export const meta: SlideMeta = {
   id: 'algorithm-first',
   chapter: 'Main thread',
-  title: 'Matching orders to customers takes far too long',
+  title: 'Matching orders to customers takes too long',
   agent: {
     title: 'Fix the algorithm first',
     prompt: 'Look for `find()`, `filter()`, `includes()` or `indexOf()` inside a loop over another list. Replace it with a `Map` or `Set` built once before the loop. Keep the behaviour for missing and duplicate keys: `find()` returns the first match, a `Map` built from entries keeps the last. Do this before you consider workers, WebAssembly or the GPU. Leave lists of a few dozen items alone.',
