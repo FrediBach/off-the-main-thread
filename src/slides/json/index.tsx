@@ -128,6 +128,11 @@ export const jsonSlide: SlideDef = {
   problem: 'A log viewer already parses its huge JSON file in a worker. But then the worker posts all the events back. The browser packs every object on one side and rebuilds it on the other, and the rebuilding happens on the main thread.',
   fix: 'Leave the data in the worker and ask it for what the screen needs. The page gets one page of events at a time. Sorting, filtering and searching move to the worker as well, next to the data.',
   caveat: 'Everything that touches the data becomes asynchronous, so plan for loading states and outdated replies. Objects cannot be transferred like a buffer. If the page really needs all the values, send them as typed arrays.',
+  library: {
+    name: 'Comlink',
+    url: 'https://github.com/GoogleChromeLabs/comlink',
+    description: 'lets the page call a worker function like getPage(3) and await the result. Keep the full log in the worker and return just those rows.',
+  },
   variants: {
     before: {
       label: 'post all events back',

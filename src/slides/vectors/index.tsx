@@ -103,6 +103,11 @@ export const vectorsSlide: SlideDef = {
   problem: `A help centre searches by meaning, in the browser, so questions stay private and work offline. Each article is a vector of ${DIMS} numbers, and each question is compared with all of them. The search repeats as the user types and has to fit into a 16 ms frame. JavaScript has no SIMD, so it adds up the products one at a time.`,
   fix: 'Compute the similarities in WebAssembly, four numbers per instruction and sixteen per loop step. The vectors live in WASM memory from the start, so a search passes only a few pointers.',
   caveat: 'Both versions read the same memory here. If you copied the vectors into WASM for every search, the copy would eat the gain. Beyond a few hundred thousand vectors, use a real index such as HNSW so that you compare fewer of them.',
+  library: {
+    name: 'ONNX Runtime Web',
+    url: 'https://onnxruntime.ai/docs/tutorials/web/',
+    description: 'can run an embedding model locally to turn questions into vectors. This demo measures the next step, comparing those vectors.',
+  },
   variants: {
     before: {
       label: 'JavaScript loop',

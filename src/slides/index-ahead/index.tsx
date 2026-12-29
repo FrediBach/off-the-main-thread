@@ -147,6 +147,11 @@ export const indexAheadSlide: SlideDef = {
   problem: 'A help centre searches its articles in the browser. The index for that is built when it is first needed, which is at the first key. A worker does it, so nothing freezes, but the results have to wait for it. Until then the page sat idle while the visitor was reading.',
   fix: 'Build the index as soon as the page has opened and has nothing urgent left to do. requestIdleCallback() tells you when. The search itself stays the same. If someone types before the index is ready, they wait only for the rest of it.',
   caveat: 'Visitors who never search pay for the index too, in battery and memory. If few of them search, wait for a sign such as focus on the field. If the articles rarely change, build the index when you deploy and send it as a file. Safari may lack requestIdleCallback(), so have a timeout as a fallback. Both versions use the worker here, so the difference is only when the work happens.',
+  library: {
+    name: 'FlexSearch',
+    url: 'https://github.com/nextapps-de/flexsearch',
+    description: 'can build and search a text index in a worker. You decide when to start indexing.',
+  },
   variants: {
     before: {
       label: 'build the index at the first key',

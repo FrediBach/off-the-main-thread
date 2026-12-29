@@ -148,6 +148,11 @@ export const totalsSlide: SlideDef = {
   problem: 'A sales dashboard shows the revenue for a range of dates. Each step of the slider filters the whole year and adds up what is left. The next step changes the range by a day and starts from zero, so the slider lags behind the pointer.',
   fix: 'Go through the sales once and store the running total after each one. The revenue of any range is then the total at its end minus the total at its start. Two binary searches find those positions. That single pass prepares the answer to every range, so there is nothing to guess.',
   caveat: 'It works for sums, counts and averages, but not for medians or for the highest value. The sales have to be sorted, a late or corrected one changes every total after it, and the totals take 8 bytes per sale. If people look at one range and leave, a simple loop is enough.',
+  library: {
+    name: 'DuckDB-Wasm',
+    url: 'https://duckdb.org/docs/current/clients/wasm/overview',
+    description: 'runs SQL in the browser. It’s useful when people also want to group sales by region or calculate medians across date ranges.',
+  },
   variants: {
     before: {
       label: 'filter and add up at each step',

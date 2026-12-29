@@ -88,6 +88,11 @@ export const boundarySlide: SlideDef = {
   problem: 'A product import verifies the check digit of each barcode. The function was moved to WebAssembly, but the import is no quicker than with plain JavaScript, and in Chrome it is clearly slower. WebAssembly cannot read JavaScript strings, so each barcode is first encoded into its memory. For a check this short, that costs more than the check.',
   fix: 'Move the data across once. The barcodes come from a file, which is bytes already. Copy those bytes into WebAssembly memory in one go and let a single call loop over them. No strings are created at all.',
   caveat: 'The calls themselves are cheap; creating and copying the strings is what costs. If each item needs a lot of work, calling once per item is fine. Strings that already exist in JavaScript have to be encoded either way, which shrinks the gain.',
+  library: {
+    name: 'wasm-bindgen',
+    url: 'https://github.com/wasm-bindgen/wasm-bindgen',
+    description: 'generates JavaScript bindings for Rust functions. Pass the barcodes as one byte array to avoid encoding a string per call.',
+  },
   variants: {
     before: {
       label: 'one barcode at a time',

@@ -109,6 +109,11 @@ export const transferSlide: SlideDef = {
   problem: 'A photo editor moved its filters into a worker and still stutters. By default postMessage copies its data. One 24 megapixel photo is 96\u00a0MB of raw pixels, copied once on the way there and again on the way back, and the main thread does its share both times.',
   fix: 'List the buffer as transferable. The browser hands over ownership of the memory instead of copying it, which takes about as long for one gigabyte as for one kilobyte.',
   caveat: 'After a transfer, the sender’s buffer is empty: its length is 0. If you still need the pixels, have the worker transfer them back, as this demo does. ArrayBuffer, ImageBitmap and OffscreenCanvas can be transferred, plain objects cannot.',
+  library: {
+    name: 'Comlink',
+    url: 'https://github.com/GoogleChromeLabs/comlink#comlinktransfervalue-transferables-and-comlinkproxyvalue',
+    description: 'handles calls to the worker. Use Comlink.transfer(pixels, [pixels.buffer]) to hand over the buffer without copying it.',
+  },
   variants: {
     before: {
       label: 'copy the buffer',

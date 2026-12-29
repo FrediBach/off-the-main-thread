@@ -130,6 +130,11 @@ export const batchingSlide: SlideDef = {
   problem: 'An address import checks the email, postcode and IBAN of each row in a worker, with one message per row. Checking a row takes a few microseconds. Packing, queueing and unpacking its messages takes longer, and much of that lands on the main thread.',
   fix: 'Send rows in batches and return one compact typed array per batch. The validation is the same, with a tiny fraction of the messages.',
   caveat: 'One giant batch is not ideal either: you get no progress, cannot cancel, and pay for one big copy. Aim for batches that take the worker roughly 5 to 50 ms.',
+  library: {
+    name: 'TanStack Pacer',
+    url: 'https://tanstack.com/pacer/latest/docs/guides/batching',
+    description: 'collects rows until a batch fills up or a timer expires. Send the whole batch to the worker in one message.',
+  },
   variants: {
     before: {
       label: 'one message per row',
