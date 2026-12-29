@@ -142,6 +142,11 @@ export const scatterSlide: SlideDef = {
   problem: 'An operations team explores a day of requests, one dot per request, to spot outliers that averages hide. Canvas 2D draws one dot per call. At a million dots, that is a million calls for every frame, and panning turns into a series of stills.',
   fix: 'Upload the points once and draw them all with a single instanced WebGPU call. Panning and zooming change three numbers. The graphics card works out where each dot goes.',
   caveat: 'You give up conveniences: text, axes and hit testing are yours to build, usually as HTML or SVG on top. Test Canvas 2D first. The crossover depends on your marks and devices.',
+  library: {
+    name: 'deck.gl’s ScatterplotLayer',
+    url: 'https://deck.gl/docs/api-reference/layers/scatterplot-layer',
+    description: 'draws points on the GPU and can tell you which point the pointer is over.',
+  },
   variants: {
     before: {
       label: 'Canvas 2D',

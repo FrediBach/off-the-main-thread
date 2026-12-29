@@ -66,6 +66,11 @@ export const waterfallSlide: SlideDef = {
   problem: 'Four panels fetch their data in order. Sales and order count even request the same order list twice. Each mount waits for the one before it.',
   fix: 'Start the three independent reads together. Share the orders promise and render each panel as soon as its own data arrives.',
   caveat: 'These requests use fixed delays of 180 to 420 ms. The cache lasts one dashboard load. Real dashboards need per-panel error handling, refresh rules and limits on concurrency.',
+  library: {
+    name: 'TanStack Query',
+    url: 'https://tanstack.com/query/latest/docs/framework/react/guides/parallel-queries',
+    description: 'runs independent queries in parallel. Give panels that need the same orders the same query key so they share the request.',
+  },
   variants: {
     before: {
       label: 'one panel at a time', file: 'dashboard.ts',

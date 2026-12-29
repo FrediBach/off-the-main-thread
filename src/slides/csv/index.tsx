@@ -84,6 +84,11 @@ export const csvSlide: SlideDef = {
   problem: 'Someone uploads a year of orders. Your code parses the file, checks each row and sums the revenue. That is pure computation, and while it runs on the main thread nothing else in the tab responds.',
   fix: 'Hand the File to a worker and do everything there. A File or Blob is only a reference, so sending it costs almost nothing. The worker reads and parses it, then posts back a small summary.',
   caveat: 'A worker can keep the page responsive even when the import takes just as long. Starting the worker takes time and is excluded here. Send back the result you need to show, not every parsed row, or copying the rows will freeze the page instead.',
+  library: {
+    name: 'Papa Parse',
+    url: 'https://www.papaparse.com/docs',
+    description: 'can parse a file in a worker. For a summary like this one, run the parser inside your own worker and send back only the totals.',
+  },
   variants: {
     before: {
       label: 'parse on the main thread',

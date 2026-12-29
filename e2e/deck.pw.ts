@@ -218,3 +218,18 @@ test('the once-per-frame message baseline receives price snapshots', async ({ pa
   const messages = results(page).locator('tr').filter({ hasText: 'Messages in 3 s' })
   expect(Number(await messages.locator('td').nth(1).innerText())).toBeGreaterThan(0)
 })
+
+test('package recommendations follow the slide in both views', async ({ page }) => {
+  await page.goto('/#/long-table')
+  const heading = page.getByRole('heading', { name: 'Don’t reinvent the wheel' })
+  const link = page.getByRole('link', { name: 'TanStack Virtual' })
+  await expect(heading).toBeVisible()
+  await expect(link).toHaveAttribute('href', 'https://tanstack.com/virtual/latest/docs/api/virtualizer')
+  await expect(link).toHaveAttribute('target', '_blank')
+  await page.getByLabel('Presentation view').click()
+  await expect(link).toBeInViewport()
+
+  await page.goto('/#/algorithm-first')
+  await expect(page.getByText('Trade-off')).toBeVisible()
+  await expect(heading).toHaveCount(0)
+})

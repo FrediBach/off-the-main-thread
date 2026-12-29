@@ -71,6 +71,11 @@ export const poolSlide: SlideDef = {
   problem: 'A gallery upload shrinks photos in a worker before sending them. The page stays responsive, but the worker takes the photos in turn and the rest of the processor sits idle.',
   fix: 'Start several workers and let each one take the next photo as soon as it is free. The photos do not depend on each other, so the time drops almost in step with the number of cores.',
   caveat: 'Each worker needs its own memory and start-up time, so keep the pool alive and reuse it. More workers than cores gains nothing. Many processors mix fast and slow cores, so expect less than a perfect split.',
+  library: {
+    name: 'workerpool',
+    url: 'https://github.com/josdejong/workerpool',
+    description: 'queues thumbnail jobs and gives each one to the next free worker. You supply the resize function.',
+  },
   variants: {
     before: {
       label: 'one worker',

@@ -98,6 +98,11 @@ export const heatmapSlide: SlideDef = {
   problem: 'A shopping centre looks at where its visitors were, hour by hour. Moving the slider weighs every visit by time and spreads it over the cells around it. With hundreds of thousands of visits, the map lags far behind the slider.',
   fix: 'Keep the visits in GPU memory and run a compute shader once per visit, thousands at a time. A second pass finds the peak, a third colours the pixels. Nothing travels back to JavaScript, so a slider step sends only the new hour.',
   caveat: 'Many shader runs may write to the same cell at once, so the grid needs atomic integers. For a few thousand visits, the CPU is fast enough and far simpler. Not every device has WebGPU, so keep the CPU version as a fallback.',
+  library: {
+    name: 'deck.gl’s HeatmapLayer',
+    url: 'https://deck.gl/docs/api-reference/aggregation-layers/heatmap-layer',
+    description: 'turns weighted points into a density map on the GPU. You choose how much each visit counts for the selected hour.',
+  },
   variants: {
     before: {
       label: 'JavaScript on the CPU',

@@ -96,6 +96,7 @@ export interface SlideDef {
   fix: ReactNode
   /** When this technique does not pay off. */
   caveat: ReactNode
+  library?: { name: string; url: string; description: string }
   agent: AgentGuidance
   variants: Record<VariantId, VariantInfo>
   params?: ParamDef[]

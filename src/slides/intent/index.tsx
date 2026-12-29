@@ -194,6 +194,11 @@ export const intentSlide: SlideDef = {
   problem: 'Each report in this list is calculated from all orders when someone clicks it. That happens in a worker, so the page stays responsive, but the report still appears late. The pointer was already resting on the row before the click, and that time went unused.',
   fix: 'Start when the pointer rests on a row for a moment, when the row gets focus, or at the latest when the button goes down. The click then picks up a calculation that is finished or well under way. On a touch screen there is no hovering, but the press still gives you a small head start.',
   caveat: 'A wrong guess is wasted work, and it can hold up the right one. Raise the number of other rows to see the bill. Prepare only what has no side effects, never an order or a deletion. Throw the result away if the data may have changed. If you can make the work itself fast enough, do that first.',
+  library: {
+    name: 'TanStack Router',
+    url: 'https://tanstack.com/router/latest/docs/framework/react/guide/preloading',
+    description: 'can preload a report route and its data when someone hovers over the link or focuses it.',
+  },
   variants: {
     before: {
       label: 'calculate after the click',

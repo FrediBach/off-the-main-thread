@@ -170,7 +170,12 @@ export const autosaveSlide: SlideDef = {
   question: 'How often does a drag need to write to disk?',
   problem: 'A whiteboard keeps its state in a store that saves itself to localStorage on each change. While someone drags a note, that is once per frame. Each time, the app turns the whole drawing into a string and writes it, and localStorage makes the main thread wait for both.',
   fix: 'Save when the user pauses, and save only what changed. IndexedDB holds each shape as its own record and writes in the background. A long drag ends in one small write.',
-  caveat: 'If the tab crashes, the last moments since the previous save are lost. Save at once when the page is hidden, using the visibilitychange event, and tell people when their work is stored. IndexedDB is clumsy to use directly, so a small wrapper such as idb helps. For a few settings, localStorage is fine, but it is full at about 5 MB.',
+  caveat: 'If the tab crashes, the last moments since the previous save are lost. Save at once when the page is hidden, using the visibilitychange event, and tell people when their work is stored. For a few settings, localStorage is fine, but it is full at about 5 MB.',
+  library: {
+    name: 'idb',
+    url: 'https://github.com/jakearchibald/idb',
+    description: 'lets you write changed shapes to IndexedDB and await transaction.done to confirm the save.',
+  },
   variants: {
     before: {
       label: 'save everything on each change',

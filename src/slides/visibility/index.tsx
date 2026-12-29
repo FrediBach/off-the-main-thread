@@ -77,6 +77,11 @@ export const visibilitySlide: SlideDef = {
   problem: 'A dashboard redraws six charts when only one is visible. Scrolling hides the pixels but the drawing loop still runs.',
   fix: 'Observe each chart in the scroll container and draw only the visible ones. On return, draw the current state. Pause visual loops while the tab is hidden.',
   caveat: 'Visibility notifications arrive asynchronously. Keep essential processing separate. This measures calls and time spent issuing drawing commands, excluding later GPU work.',
+  library: {
+    name: 'react-intersection-observer',
+    url: 'https://github.com/thebuilder/react-intersection-observer',
+    description: 'lets React charts share an observer. Use the inView flag to pause drawing while a chart is off screen.',
+  },
   variants: {
     before: {
       label: 'draw every chart', file: 'charts.ts',

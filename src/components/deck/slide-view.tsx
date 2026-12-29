@@ -20,7 +20,7 @@ export function SlideView({ slide, presenting, shortcut }: { slide: SlideDef; pr
   const capability = useCapability(slide.requires)
   const afterMissing = capability !== 'available'
   const blocked = variant === 'after' && afterMissing
-  const { Stage } = slide
+  const { Stage, library } = slide
 
   const reverse = useRef(false)
   const compare = (pairs = 1) => {
@@ -52,11 +52,24 @@ export function SlideView({ slide, presenting, shortcut }: { slide: SlideDef; pr
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const tradeOff = (
-    <section className="max-w-[62ch] text-sm leading-normal text-muted-foreground">
-      <h2 className="font-semibold text-foreground">Trade-off</h2>
-      <p>{slide.caveat}</p>
-    </section>
+  const notes = (
+    <div className="max-w-[62ch] space-y-3.5 text-sm leading-normal text-muted-foreground">
+      <section>
+        <h2 className="font-semibold text-foreground">Trade-off</h2>
+        <p>{slide.caveat}</p>
+      </section>
+      {library && (
+        <section>
+          <h2 className="font-semibold text-foreground">Don’t reinvent the wheel</h2>
+          <p>
+            <a className="font-medium text-foreground underline underline-offset-4" href={library.url} target="_blank" rel="noopener noreferrer">
+              {library.name}
+            </a>{' '}
+            {library.description}
+          </p>
+        </section>
+      )}
+    </div>
   )
   const explanation = (
     <div className="max-w-[62ch] space-y-3.5 leading-normal">
@@ -76,7 +89,7 @@ export function SlideView({ slide, presenting, shortcut }: { slide: SlideDef; pr
       <div className="min-w-0 px-4 sm:px-6 lg:pr-0 lg:pl-9">
         <h1 className="text-[2rem] leading-[1.08] font-bold tracking-[-0.04em] text-balance">{slide.title}</h1>
         <p className="my-3 font-medium">{slide.question}</p>
-        {presenting ? tradeOff : explanation}
+        {presenting ? notes : explanation}
         <span className="sr-only" role="status">{announcement}</span>
       </div>
 
@@ -176,7 +189,7 @@ export function SlideView({ slide, presenting, shortcut }: { slide: SlideDef; pr
       ) : (
         <div className="min-w-0 space-y-5 px-4 sm:px-6 lg:pr-0 lg:pl-9">
           <CodeBlock {...slide.variants[variant]} />
-          {tradeOff}
+          {notes}
           <AgentPrompt agent={slide.agent} />
         </div>
       )}
