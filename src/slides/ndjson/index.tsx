@@ -48,8 +48,9 @@ function Stage({ params }: StageProps) {
       ctx.signal.throwIfAborted()
       setView({ rows: bookings.slice(0, SHOWN), count: bookings.length, revenue, done: true })
       await nextPaint()
-      ctx.end()
-      return { firstRow: performance.now() - start }
+      const firstRow = performance.now() - start
+      await ctx.end()
+      return { firstRow }
     }
 
     let firstRow = 0
@@ -67,7 +68,7 @@ function Stage({ params }: StageProps) {
       }
     }
     await nextPaint()
-    ctx.end()
+    await ctx.end()
     return { firstRow }
   })
 
@@ -78,18 +79,20 @@ function Stage({ params }: StageProps) {
         <span className="text-muted-foreground">{view.count > 0 && `Revenue ${formatNumber(view.revenue)}`}</span>
       </div>
       {view.rows.length > 0 ? (
-        <table className="mt-3 w-full">
-          <thead className="text-left text-muted-foreground">
-            <tr>{['Booking', 'Guest', 'Hotel', 'Arrival', 'Nights'].map((name) => <th key={name} className="pb-1 font-normal">{name}</th>)}</tr>
-          </thead>
-          <tbody>
-            {view.rows.map((row) => (
-              <tr key={row.id} className="border-t">
-                <td className="py-1.5">{row.id}</td><td>{row.guest}</td><td>{row.hotel}</td><td>{row.arrival}</td><td>{row.nights}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="mt-3 min-h-0 overflow-auto">
+          <table className="w-full min-w-max">
+            <thead className="text-left text-muted-foreground">
+              <tr>{['Booking', 'Guest', 'Hotel', 'Arrival', 'Nights'].map((name) => <th key={name} className="pb-1 font-normal">{name}</th>)}</tr>
+            </thead>
+            <tbody>
+              {view.rows.map((row) => (
+                <tr key={row.id} className="border-t">
+                  <td className="py-1.5">{row.id}</td><td>{row.guest}</td><td>{row.hotel}</td><td>{row.arrival}</td><td>{row.nights}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <p className="m-auto text-muted-foreground">No rows yet</p>
       )}
@@ -101,12 +104,13 @@ export const ndjsonSlide: SlideDef = {
   id: 'streamed-rows',
   chapter: 'Web Workers',
   title: 'The table stays empty until the last row has arrived',
+  question: 'Can you see a booking before the download finishes?',
   problem: 'A hotel group loads all its bookings as one JSON array. The first rows arrive after a moment, but response.json() needs the closing bracket before it returns anything. So people look at an empty table for the whole download, and then the main thread parses everything in one go.',
   fix: 'Send one JSON object per line, a format called NDJSON. A worker reads the response as a stream, parses each line as it arrives and sends the page the rows to show and the totals so far.',
   caveat: 'The download does not get faster, and the server has to write rows as it finds them. Compression or a proxy may hold the data back, so check that it really arrives in pieces. An error can occur halfway, after the status 200. For small replies, use response.json(). The network here is imitated: 50 Mbit/s, with the same bookings in both formats.',
   agent: {
     title: 'Show rows while they arrive',
-    prompt: 'If a page waits for a large JSON reply before it can show anything, first ask whether it needs all rows, or whether paging or filtering on the server would do. If it does, have the server send NDJSON and read `response.body` as a stream, in a worker if there is a lot to parse. Decode with one `TextDecoder` and `stream: true`, and keep the incomplete last line for the next chunk. Update the page about every 50 ms, not per row. Handle errors in the middle of the stream, and cancel the reader when the user leaves. Report the time to the first row and the total time separately.',
+    prompt: 'If a page waits for a large JSON reply before it can show anything, first ask whether it needs all rows, or whether paging or filtering on the server would do. If it does, have the server send NDJSON and read `response.body` as a stream, in a worker if there is a lot to parse. Decode with one `TextDecoder` and `stream: true`, and keep the incomplete last line for the next chunk. Update the page about every 50 ms. At end of stream, flush the decoder, parse any nonempty remainder and send a final update even inside the throttle interval. Handle errors in the middle of the stream, and cancel the reader when the user leaves. Report the time to the first row and the total time separately.',
   },
   variants: {
     before: {
@@ -123,20 +127,32 @@ showTotal(bookings)`,
       label: 'read line by line in a worker',
       file: 'bookings.worker.ts',
       code: `
+import { LineSplitter } from './lines'
+
 const response = await fetch('/api/bookings.ndjson')
 const reader = response.body.getReader()
-const decoder = new TextDecoder()
-let rest = ''
+const splitter = new LineSplitter()
+const rows = []
+let count = 0
+let revenue = 0
+let lastUpdate = -Infinity
 
 while (true) {
   const { done, value } = await reader.read()
-  if (done) break
-  const text = rest + decoder.decode(value, { stream: true })
-  const lines = text.split('\\n')
-  rest = lines.pop() // The last line may be incomplete.
+  // end() flushes the decoder and returns any last line.
+  const lines = done ? splitter.end() : splitter.push(value)
+  for (const line of lines) {
+    const booking = JSON.parse(line)
+    if (rows.length < 50) rows.push(booking)
+    count++
+    revenue += booking.price * booking.nights
+  }
 
-  for (const line of lines) bookings.push(JSON.parse(line))
-  postUpdate() // At most every 50 ms.
+  if (done || (count && performance.now() - lastUpdate >= 50)) {
+    self.postMessage({ rows, count, revenue, done })
+    lastUpdate = performance.now()
+  }
+  if (done) break
 }`,
     },
   },

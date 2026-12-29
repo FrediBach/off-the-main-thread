@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { useScenario } from '@/lib/bench/scenario-context'
 import { sleep } from '@/lib/bench/run'
 import type { SlideDef, StageProps } from '@/lib/bench/types'
+import { usePlayback } from '@/lib/use-playback'
 import { block } from '@/lib/busy'
 import { themeColor, useIsDark } from '@/lib/theme'
 import { WorkerClient } from '@/lib/worker-client'
@@ -52,11 +53,13 @@ function chartInWorker(canvas: HTMLCanvasElement, ratio: number): Controls {
 }
 
 function Stage({ variant, running }: StageProps) {
+  const { playing, toggle } = usePlayback(running)
   const hostRef = useRef<HTMLDivElement>(null)
   const chart = useRef<Controls | null>(null)
   const dark = useIsDark()
 
   useEffect(() => {
+    if (!playing) return
     // A canvas can be handed to a worker only once, so each mount gets a new one.
     const host = hostRef.current!
     const canvas = document.createElement('canvas')
@@ -72,9 +75,10 @@ function Stage({ variant, running }: StageProps) {
     return () => {
       observer.disconnect()
       controls.destroy()
+      chart.current = null
       canvas.remove()
     }
-  }, [variant])
+  }, [variant, playing])
 
   useEffect(() => chart.current?.setColours(colours()), [dark])
 
@@ -90,7 +94,7 @@ function Stage({ variant, running }: StageProps) {
       ctx.span('Main', blockStart, performance.now(), 'rendering the app')
     }
     const end = performance.now()
-    ctx.end()
+    await ctx.end()
 
     const drawn = (await chart.current!.stopRecording())
       .map((time) => time - performance.timeOrigin)
@@ -100,22 +104,20 @@ function Stage({ variant, running }: StageProps) {
       worst = Math.max(worst, time - previous)
       return time
     }, start)
-    for (const time of drawn) ctx.span('Chart', time, time + 3, 'chart frame')
+    for (const time of drawn) ctx.mark('Chart', time, 'chart frame')
     return { chartFreeze: worst, chartFps: (drawn.length / (end - start)) * 1000 }
   })
 
   return (
     <div className="relative h-full px-4 py-3">
       <div ref={hostRef} role="img" aria-label="Live server metrics" className="relative h-full" />
-      <Button
-        variant="outline"
-        size="sm"
-        className="absolute top-3 right-4 bg-card"
-        disabled={running}
-        onClick={() => block(600)}
-      >
-        Block for 600 ms
-      </Button>
+      <div className="absolute top-3 right-4 flex gap-2">
+        <Button variant="outline" size="sm" disabled={running} onClick={toggle}>{playing ? 'Pause' : 'Play'}</Button>
+        <Button variant="outline" size="sm" disabled={running || !playing} onClick={() => block(600)}>
+          Block for 600 ms
+        </Button>
+      </div>
+      {!playing && <p className="absolute inset-x-0 top-1/2 text-center text-sm">Live chart paused</p>}
     </div>
   )
 }
@@ -124,6 +126,7 @@ export const offscreenSlide: SlideDef = {
   id: 'offscreen-canvas',
   chapter: 'Web Workers',
   title: 'The live chart stutters whenever the app is busy',
+  question: 'Can the chart keep moving while the rest of the page stalls?',
   problem: 'A monitoring dashboard draws a scrolling chart in requestAnimationFrame. The drawing is cheap, but it waits in line behind everything else on the main thread. Each time React renders a big table, the chart stops and then jumps.',
   fix: 'Pass the canvas to a worker with transferControlToOffscreen(). The worker has its own animation loop and its frames reach the screen without the main thread.',
   caveat: 'The main thread is as busy as before, as its longest frame shows. This protects the chart, not the rest of the page. The canvas can be handed over only once, and you have to forward pointer events, sizes and theme changes to the worker.',

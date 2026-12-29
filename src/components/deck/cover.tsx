@@ -15,8 +15,7 @@ export function Cover() {
             Off the main thread
           </h1>
           <p className="mt-7 max-w-[46ch] text-lg leading-normal">
-            Scrolling, typing and rendering all share one thread. When your code keeps it busy, the page freezes.
-            Each slide takes one problem of that kind, fixes it, and measures both versions on your machine.
+            When JavaScript keeps the main thread busy, your typing and visual updates can fall behind. Try it below.
           </p>
         </div>
         <section aria-labelledby="try" className="flex min-h-96 flex-col px-1">
@@ -39,7 +38,7 @@ export function Cover() {
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <input aria-label="Type here" placeholder="Type here" className="field h-11 min-w-44 flex-1 px-3.5" />
-          <div role="group" aria-label="Block the thread" className="flex items-center gap-2.5 text-sm">
+          <div role="group" aria-label="Block the thread" className="flex flex-wrap items-center gap-2 text-sm">
             <span className="mr-1">Block for</span>
             {[100, 500, 1500].map((ms) => (
               <Key
@@ -55,6 +54,28 @@ export function Cover() {
           </div>
         </div>
       </div>
+
+      <section className={`mt-7 text-sm ${columns}`}>
+        <div>
+          <h2 className="font-semibold">Short route</h2>
+          <p className="mt-1 leading-relaxed">
+            <a className="underline" href="#/algorithm-first">1 · Reduce work</a> →{' '}
+            <a className="underline" href="#/yielding">6 · Keep input responsive</a> →{' '}
+            <a className="underline" href="#/csv-import">13 · Read the graphs</a> →{' '}
+            <a className="underline" href="#/streamed-rows">15 · Show rows sooner</a> →{' '}
+            <a className="underline" href="#/prepare-on-intent">26 · Work ahead</a> →{' '}
+            <a className="underline" href={`#/${skillPage.id}`}>33 · Get the skill</a>
+          </p>
+        </div>
+        <div>
+          <h2 className="font-semibold">Reading the meters</h2>
+          <p className="mt-1 leading-relaxed">
+            The top meters show reference medians at default settings on an M1 Pro or M3 Max. Each step on the logarithmic scale
+            means roughly 3× more improvement in the first metric. All six light at 1,000×. Your results appear under
+            “This device”. Use the presentation button on a slide to focus on its primary result.
+          </p>
+        </div>
+      </section>
 
       <div className="mt-7 grid gap-x-9 gap-y-9 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 lg:px-9">
         {chapters.map((chapter) => (

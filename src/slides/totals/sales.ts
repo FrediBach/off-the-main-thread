@@ -57,7 +57,5 @@ export function sumByTotals(sales: Sale[], totals: Float64Array, from: number, t
 export function revenuePerWeek(sales: Sale[]): number[] {
   const weeks = new Array<number>(Math.ceil(DAYS / 7)).fill(0)
   for (const sale of sales) weeks[Math.floor(sale.time / 7)] += sale.amount
-  // The last week has a single day.
-  weeks[weeks.length - 1] *= 7 / (DAYS % 7 || 7)
   return weeks
 }

@@ -66,7 +66,7 @@ function Stage({ variant, params, running }: StageProps) {
       result = { count: total, page: async (start) => (await worker().call('page', { from: start, size: PAGE })).value }
       first = receive(await worker().call('page', { from: 0, size: PAGE }), 'reading one page')
     }
-    ctx.end()
+    await ctx.end()
     setLoaded(result)
     setRows(first)
     setFrom(0)
@@ -82,27 +82,29 @@ function Stage({ variant, params, running }: StageProps) {
       </div>
       {rows.length > 0 && loaded ? (
         <>
-          <table className="mt-2 w-full table-fixed">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th className="w-24 pb-1 font-normal">Event</th>
-                <th className="w-28 pb-1 font-normal">Level</th>
-                <th className="pb-1 font-normal">Message</th>
-                <th className="w-32 pb-1 text-right font-normal">Customer</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((event) => (
-                <tr key={event.id} className="border-t">
-                  <td className="py-1">{event.id}</td>
-                  <td className={event.level === 'info' ? 'py-1 text-muted-foreground' : 'py-1 font-semibold'}>{event.level}</td>
-                  <td className="truncate py-1">{event.message}</td>
-                  <td className="py-1 text-right">{event.user.country} {event.user.id}</td>
+          <div className="mt-2 min-h-0 overflow-auto">
+            <table className="w-full min-w-[36rem] table-fixed">
+              <thead className="text-left text-muted-foreground">
+                <tr>
+                  <th className="w-24 pb-1 font-normal">Event</th>
+                  <th className="w-28 pb-1 font-normal">Level</th>
+                  <th className="pb-1 font-normal">Message</th>
+                  <th className="w-32 pb-1 text-right font-normal">Customer</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="mt-auto flex items-center justify-between">
+              </thead>
+              <tbody>
+                {rows.map((event) => (
+                  <tr key={event.id} className="border-t">
+                    <td className="py-1">{event.id}</td>
+                    <td className={event.level === 'info' ? 'py-1 text-muted-foreground' : 'py-1 font-semibold'}>{event.level}</td>
+                    <td className="truncate py-1">{event.message}</td>
+                    <td className="py-1 text-right">{event.user.country} {event.user.id}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-auto flex flex-wrap items-center justify-between">
             <span className="text-muted-foreground">
               {formatNumber(from + 1)} to {formatNumber(from + rows.length)} of {formatNumber(loaded.count)}
             </span>
@@ -123,6 +125,7 @@ export const jsonSlide: SlideDef = {
   id: 'worker-results',
   chapter: 'Web Workers',
   title: 'The worker parses the JSON and the page still freezes',
+  question: 'How much data has to cross threads to show six rows?',
   problem: 'A log viewer already parses its huge JSON file in a worker. But then the worker posts all the events back. The browser packs every object on one side and rebuilds it on the other, and the rebuilding happens on the main thread.',
   fix: 'Leave the data in the worker and ask it for what the screen needs. The page gets one page of events at a time. Sorting, filtering and searching move to the worker as well, next to the data.',
   caveat: 'Everything that touches the data becomes asynchronous, so plan for loading states and outdated replies. Objects cannot be transferred like a buffer. If the page really needs all the values, send them as typed arrays.',
@@ -174,7 +177,7 @@ render(await worker.call('page', { from: 0, size: 6 }))`,
   metrics: [
     { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
     { key: 'receiving', label: 'Main thread unpacking', unit: 'ms', better: 'lower' },
-    { key: 'total', label: 'Time to first rows', unit: 'ms', better: 'lower' },
+    { key: 'total', label: 'First page received', unit: 'ms', better: 'lower' },
     { key: 'copied', label: 'Events copied', unit: '', better: 'lower' },
   ],
   Stage,

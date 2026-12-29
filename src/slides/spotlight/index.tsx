@@ -55,7 +55,7 @@ function Stage({ variant, params }: StageProps) {
       ctx.span('Main', start, end, 'moving the spotlight')
       work.push(end - start)
     }
-    ctx.end()
+    await ctx.end()
     const target = targetOf(ctx.variant)
     return { work: median(work), slowest: Math.max(...work), inheriting: target.getElementsByTagName('*').length + 1 }
   })
@@ -79,6 +79,7 @@ export const spotlightSlide: SlideDef = {
   id: 'css-variable-scope',
   chapter: 'Modern CSS',
   title: 'A spotlight restyles the whole page on every move',
+  question: 'How many elements need to respond to a pointer move?',
   problem: 'A soft light follows the pointer across a task board. A script writes the position into two CSS variables on the root element. But custom properties are inherited, so with each move the browser has to update the style of every element on the page, although only one uses the values.',
   fix: 'Set the variables on the element that uses them. The CSS stays the same, and the browser has one element to update instead of thousands.',
   caveat: 'Variables on the root element are right for values that rarely change, such as theme colours. If a container has to carry a fast-changing value, register it with @property and inherits: false, so that its children are left out. They then no longer see the value either.',

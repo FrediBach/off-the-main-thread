@@ -15,5 +15,6 @@ export interface Quote {
 export interface FeedStart {
   instruments: number
   updatesPerSecond: number
+  perFrame: boolean
   shared: SharedArrayBuffer | null
 }

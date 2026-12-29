@@ -14,7 +14,7 @@ Interactive slides about web performance. Each slide takes one real problem, sho
 
 ## Run it
 
-Needs Node 22.12 or newer (`nvm use` picks the version in `.nvmrc`).
+Use Node 22.12+, 24 or 26+ for the full test suite.
 
 ```sh
 npm install
@@ -27,10 +27,13 @@ npm run dev
 | `npm run build` then `npm run preview` | Production build. Use this one to present or to compare numbers |
 | `npm test` | Unit tests, including WASM against JavaScript results |
 | `npm run typecheck` | Types only |
+| `npm run build` then `npm run test:e2e` | Chromium regression tests against the production build. Install the browser once with `npx playwright install chromium`. |
 
-All of these first compile `assembly/index.ts` to `src/wasm/kernels.wasm` with AssemblyScript. No other toolchain is needed.
+Development, build, typecheck and unit tests first compile `assembly/index.ts` to `src/wasm/kernels.wasm` with AssemblyScript. The browser tests start a local preview on port 4178.
 
-Keys: `←` `→` change slide, `1` and `2` switch version, `C` compares both, `Home` returns to the overview.
+Use `←` and `→` to change slide, `1` and `2` to switch version, `C` to compare both and `Home` to return to the overview. The first Tab offers a shortcut past the navigation. The presentation button keeps the primary graph, legend and trade-off together. Expand the other metrics or the code and agent prompt when needed.
+
+For a short talk, follow slides 1, 6, 13, 15 and 26, then open the skill on slide 33. On slide 13 try selecting text during each import, then compare longest frame and completion time separately.
 
 ## Hosting
 
@@ -41,25 +44,25 @@ Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-Vite sends them in development and preview. `vercel.json` covers Vercel, `public/_headers` covers Netlify and Cloudflare Pages. Without them, only the shared memory slide stops working. The WebGPU slides need a browser with WebGPU, and explain that if it is missing.
+Vite sends them in development and preview. `vercel.json` covers Vercel, `public/_headers` covers Netlify and Cloudflare Pages. Without them, the shared memory slide can still run its message-based baseline. The WebGPU slides need a browser with WebGPU, and explain that if it is missing.
 
 The link preview in `index.html` contains the address `https://off-the-main-thread.vercel.app/`. Change it there if the deck moves.
 
 ## How measuring works
 
-- A run records every animation frame on the main thread, plus the stretches of work each slide reports for the main thread, workers and GPU.
+- A run records gaps between animation callbacks, plus the work each slide reports for the main thread, workers and GPU. Excess frame time over 50 ms sums the excess of each gap. Two 70 ms gaps add 40 ms. A gap can include several tasks and waiting. A long task measures uninterrupted main-thread work.
 - Setup is not timed: generating data, starting workers, compiling WASM and shaders.
-- Bars show the median of up to nine runs at the same settings. The ticks are the single runs.
-- A single run can catch a garbage collection pause left over from the previous one. Compare a few times before you trust a small difference.
+- “This device” shows the median of up to nine runs per version at the same settings. Graphs include individual ticks and ranges for repeat runs. Overlap is descriptive and gives no statistical confidence level. Timeline ticks show individual events with no measured duration.
+- A single run can catch a garbage collection pause left over from the previous one. Compare a few times before you trust a small difference. The 3× button runs three pairs, alternating which version runs first.
 - Animations that CSS runs off the main thread cannot be observed from JavaScript. The results say “not measurable” there instead of showing a zero. To see the difference, block the page with the button on the slide.
 - The slide on streamed rows imitates a network of 50 Mbit/s. Parsing and rendering are real.
 - Runs are discarded if the tab goes to the background, because browsers pause frames there.
-- The meters in the top navigation show how much each fix improved the first metric of its slide, on a logarithmic scale: each of the six segments stands for about three times more, and all are lit at 1,000×. They are stored results from one machine, in `src/slides/measured.ts`, and do not change when you run a slide. A slide without a meter cannot be measured from JavaScript.
+- The meters in the top navigation show how much each fix improved the first metric of its slide, on a logarithmic scale. Each of the six segments stands for about three times more. All light at 1,000×. Parity and regressions light none. The tooltips identify the reference machine and default settings. These medians in `src/slides/measured.ts` stay fixed when you run a slide.
 - Numbers depend on the machine, the browser, the power mode and what else is running. Compare the two versions, not two computers.
 
 ## Add a slide
 
-1. Create `src/slides/<name>/index.tsx` and export a `SlideDef` (see `src/lib/bench/types.ts`): the text, the agent prompt, both code samples, the settings and the metrics.
+1. Create `src/slides/<name>/index.tsx` and export a `SlideDef` (see `src/lib/bench/types.ts`): the text, a question, the agent prompt, both code samples, the settings and the metrics.
 2. Write a `Stage` component for the demo and describe the measured run with `useScenario`:
 
    ```tsx
@@ -70,6 +73,7 @@ The link preview in `index.html` contains the address `https://off-the-main-thre
      if (ctx.variant === 'before') slowVersion()
      else await fastVersion()
      ctx.span('Main', start, performance.now(), 'what it did')
+     await ctx.end() // Freeze total time and sample the last frame before cleanup.
      return { myMetric: 42 } // total, longestFrame and blocked are added for you. Leave out what you cannot measure
    })
    ```
@@ -77,6 +81,6 @@ The link preview in `index.html` contains the address `https://off-the-main-thre
    The stage is shown on a dark display in both themes. Use the colour tokens (`bg-heat-low`, `text-muted-foreground`), and `themeColor()` for a canvas: it reads the `--display-*` values in `src/index.css`.
 
 3. Add it to the list in `src/slides/index.ts`. Its `agent` prompt then becomes part of the skill, which `src/lib/skill.ts` builds from all slides.
-4. Compare both versions a few times in the production build and add the medians of the first metric to `src/slides/measured.ts`, for the meter in the navigation.
+4. Compare both versions a few times in the production build and add the medians of the first metric to `src/slides/measured.ts`, for the meter in the navigation. Record the device and any defaults that vary by device.
 
 For workers, `expose()` in `src/lib/worker-server.ts` and `useWorkerClient()` in `src/lib/worker-client.ts` give you typed calls with timing included. Keep the workload in its own file, so both versions run the same code and it can be tested without a browser.

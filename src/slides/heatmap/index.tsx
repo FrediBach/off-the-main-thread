@@ -63,7 +63,7 @@ function Stage({ variant, params, running }: StageProps) {
 
   return (
     <div className="flex h-full flex-col px-4 py-3 text-sm">
-      <div className="relative mx-auto min-h-0 flex-1" style={{ aspectRatio: `${GRID_WIDTH} / ${GRID_HEIGHT}` }}>
+      <div className="relative m-auto w-full max-w-[488px] shrink-0" style={{ aspectRatio: `${GRID_WIDTH} / ${GRID_HEIGHT}` }}>
         <canvas key={`${variant}-${params.visits}-${dark}`} ref={canvasRef} width={GRID_WIDTH} height={GRID_HEIGHT} role="img" aria-label={`Visitor density at ${clock(hour)}`} className="size-full rounded-sm" />
         <svg viewBox={`0 0 ${GRID_WIDTH} ${GRID_HEIGHT}`} className="pointer-events-none absolute inset-0 size-full" aria-hidden>
           {SHOPS.map((shop) => (
@@ -84,7 +84,7 @@ function Stage({ variant, params, running }: StageProps) {
           value={hour}
           disabled={running}
           onChange={(event) => void show(Number(event.target.value)).catch(() => {})}
-          className="flex-1 accent-foreground"
+          className="min-w-0 flex-1 accent-foreground"
         />
         <span className="w-12 text-right">{clock(hour)}</span>
       </label>
@@ -96,6 +96,7 @@ export const heatmapSlide: SlideDef = {
   id: 'heatmap',
   chapter: 'WebGPU',
   title: 'A visitor heatmap cannot follow the time slider',
+  question: 'Which version can keep up with the time slider?',
   problem: 'A shopping centre looks at where its visitors were, hour by hour. Moving the slider weighs every visit by time and spreads it over the cells around it. With hundreds of thousands of visits, the map lags far behind the slider.',
   fix: 'Keep the visits in GPU memory and run a compute shader once per visit, thousands at a time. A second pass finds the peak, a third colours the pixels. Nothing travels back to JavaScript, so a slider step sends only the new hour.',
   caveat: 'Many shader runs may write to the same cell at once, so the grid needs atomic integers. For a few thousand visits, the CPU is fast enough and far simpler. Not every device has WebGPU, so keep the CPU version as a fallback.',

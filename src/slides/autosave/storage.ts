@@ -1,4 +1,4 @@
-import type { Shape } from './drawing'
+import type { Note, Shape } from './drawing'
 
 const KEY = 'demo-whiteboard'
 const STORE = 'shapes'
@@ -33,8 +33,7 @@ export class ShapeStore {
       const transaction = this.db.transaction(STORE, 'readwrite')
       transaction.objectStore(STORE).put(shape)
       transaction.oncomplete = () => resolve()
-      transaction.onerror = () => reject(transaction.error)
-      transaction.onabort = () => reject(transaction.error)
+      transaction.onabort = () => reject(transaction.error ?? new Error('Saving failed. The transaction was aborted.'))
     })
   }
 
@@ -47,4 +46,20 @@ export class ShapeStore {
 export function removeDemoData() {
   localStorage.removeItem(KEY)
   indexedDB.deleteDatabase(KEY)
+}
+
+/** Each edit gets its own snapshot, even when the board mutates the same note. */
+export class PendingNote {
+  private revision?: Note
+
+  edit(note: Note) {
+    this.revision = { ...note }
+  }
+
+  async save(write: (edit: Note) => Promise<void>) {
+    const edit = this.revision
+    if (!edit) return
+    await write(edit)
+    if (this.revision === edit) this.revision = undefined
+  }
 }

@@ -83,7 +83,7 @@ function Stage({ variant, params, running }: StageProps) {
       })
       await Promise.all([finished, nextFrame()])
     }
-    ctx.end()
+    await ctx.end()
     return { step: median(times), main }
   })
 
@@ -110,6 +110,7 @@ export const graphSlide: SlideDef = {
   id: 'force-graph',
   chapter: 'WebGPU',
   title: 'A dependency graph crawls into place',
+  question: 'How quickly can each version move the nodes one step?',
   problem: 'A developer portal draws all modules of a codebase as a network. To untangle it, each node pushes all others away while links pull their ends together, step after step, a few hundred times. With 10,000 nodes, a single step has 50 million pairs to work out.',
   fix: 'Calculate the forces in a compute shader, one run per node, all in parallel. The positions stay on the graphics card, where the same buffer feeds the drawing. JavaScript only says “next step”.',
   caveat: 'The shader still compares every node with all others, just very fast. The Barnes-Hut algorithm skips most of these pairs and is worth trying on the CPU first. d3-force uses it, and in a worker it copes with a few thousand nodes.',

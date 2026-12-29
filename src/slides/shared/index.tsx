@@ -44,22 +44,26 @@ function Stage() {
 
     const worker = (feed.current = new Worker(new URL('./feed.worker.ts', import.meta.url), { type: 'module' }))
     try {
-      const start: FeedStart = { instruments: INSTRUMENTS, updatesPerSecond: ctx.params.rate, shared }
-      let started = shared !== null
+      const start: FeedStart = { instruments: INSTRUMENTS, updatesPerSecond: ctx.params.rate, shared, perFrame: !!ctx.params.perFrame }
       const firstMessage = new Promise<void>((resolve, reject) => {
         worker.onerror = () => reject(new Error('The feed worker failed.'))
-        worker.onmessage = (event: MessageEvent<Quote[]>) => {
+        worker.onmessage = (event: MessageEvent<Quote[] | Int32Array>) => {
           const receivedAt = performance.now()
           const quotes = event.data // Deserialisation happens here.
-          for (const quote of quotes) prices[quote.id] = quote.price
+          if (quotes instanceof Int32Array) prices.set(quotes)
+          else for (const quote of quotes) prices[quote.id] = quote.price
           messages++
           onMain(receivedAt, 'unpacking quotes')
           resolve()
         }
       })
       worker.postMessage(start)
-      if (started) while (Atomics.load(prices, INSTRUMENTS + VERSION_SLOT) === 0) await nextFrame()
-      else await firstMessage
+      if (shared) {
+        while (Atomics.load(prices, INSTRUMENTS + VERSION_SLOT) === 0) {
+          ctx.signal.throwIfAborted()
+          await nextFrame()
+        }
+      } else await firstMessage
       await ctx.begin()
       receiving = 0
       messages = 0
@@ -80,7 +84,8 @@ function Stage() {
         drawPrices(context, isShared ? snapshot : prices)
         await nextFrame()
       }
-      ctx.end()
+      worker.onmessage = null
+      await ctx.end()
     } finally {
       worker.terminate()
       feed.current = null
@@ -110,28 +115,35 @@ export const sharedSlide: SlideDef = {
   id: 'shared-memory',
   chapter: 'Web Workers',
   title: 'A price feed floods the page with messages',
-  problem: 'A worker receives market data and posts the new quotes 250 times a second. The main thread unpacks every object in every message, although the screen can show only the latest price at the next frame. Most of that work is thrown away.',
-  fix: 'Keep the prices in a SharedArrayBuffer that both threads can see. The worker overwrites them in place, and the page reads the current values once per frame. No messages, no copies, no garbage.',
-  caveat: 'The page has to be cross-origin isolated through two response headers, which can break embeds and third-party scripts. Use Atomics for shared values: each price is safe on its own, but fields that must change together need a lock or a version counter.',
+  question: 'How much work remains if the worker sends prices once per frame?',
+  problem: 'A worker receives market data and posts the new quotes 250 times a second. The main thread unpacks every object in every message, although the screen can show only the latest price at the next frame. Switch delivery to Once per frame to try sending just the latest prices.',
+  fix: 'Keep the prices in a SharedArrayBuffer that both threads can see. The worker overwrites them in place, and the page reads the current values once per frame. The worker stops sending a message for every price update. The page still copies a snapshot and allocates image data for each draw.',
+  caveat: 'First compare with sending the latest prices just once per frame. Shared memory requires a page that is cross-origin isolated through two response headers, which can break embeds and third-party scripts. Use Atomics for shared values: each price is safe on its own, but fields that must change together need a lock or a version counter.',
   agent: {
     title: 'Share memory for constant updates',
-    prompt: 'Use a `SharedArrayBuffer` only when a worker updates values far more often than the screen can show them, and sending the latest state once per frame is not enough. Write in place with `Atomics.store()` and read once per frame with `Atomics.load()`. Protect fields that must change together with a lock or a version counter. The page needs the headers `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. They can break embeds and third-party scripts, so list those and ask before you add the headers.',
+    prompt: 'Benchmark sending the latest state once per frame first. Use a `SharedArrayBuffer` only when a worker updates values far more often than the screen can show them, and sending the latest state once per frame is not enough. Write in place with `Atomics.store()` and read once per frame with `Atomics.load()`. Protect fields that must change together with a lock or a version counter. The page needs the headers `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. They can break embeds and third-party scripts, so list those and ask before you add the headers.',
   },
   variants: {
     before: {
-      label: 'post every update',
+      label: 'post price messages',
       file: 'feed.worker.ts and board.ts',
       code: `
 // feed.worker.ts
+const latest = new Int32Array(instruments)
 socket.onmessage = ({ data }) => {
-  self.postMessage(decode(data)) // [{ id, price, time }, …]
+  const quotes = decode(data)
+  if (!perFrame) return self.postMessage(quotes)
+  for (const { id, price } of quotes) latest[id] = price
 }
+if (perFrame) requestAnimationFrame(function publish() {
+  self.postMessage(latest)
+  requestAnimationFrame(publish)
+})
 
 // board.ts
-worker.onmessage = (event) => {
-  for (const quote of event.data) {
-    prices[quote.id] = quote.price
-  }
+worker.onmessage = ({ data }) => {
+  if (data instanceof Int32Array) prices.set(data)
+  else for (const { id, price } of data) prices[id] = price
 }`,
     },
     after: {
@@ -157,6 +169,9 @@ for (const { id, price } of decode(data)) {
   params: [{
     id: 'rate', label: 'Update rate', initial: 500000,
     options: [100000, 500000, 1500000].map((value) => ({ value, label: `${formatNumber(value)} updates/s` })),
+  }, {
+    id: 'perFrame', label: 'Unoptimised delivery', initial: 0,
+    options: [{ value: 0, label: 'Every update' }, { value: 1, label: 'Once per frame' }],
   }],
   metrics: [
     { key: 'receiving', label: 'Main thread receiving', unit: 'ms', better: 'lower' },

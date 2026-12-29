@@ -88,7 +88,7 @@ function Stage({ params }: StageProps) {
     onMain(start, 'sending')
     try {
       await Promise.all(calls)
-      ctx.end()
+      await ctx.end()
     } finally {
       painting = false
     }
@@ -120,6 +120,7 @@ export const batchingSlide: SlideDef = {
   id: 'batching',
   chapter: 'Web Workers',
   title: 'Thousands of tiny messages cancel out the worker',
+  question: 'What happens to total time when one message carries many rows?',
   problem: 'An address import checks the email, postcode and IBAN of each row in a worker, with one message per row. Checking a row takes a few microseconds. Packing, queueing and unpacking its messages takes longer, and much of that lands on the main thread.',
   fix: 'Send rows in batches and return one compact typed array per batch. The validation is the same, with a tiny fraction of the messages.',
   caveat: 'One giant batch is not ideal either: you get no progress, cannot cancel, and pay for one big copy. Aim for batches that take the worker roughly 5 to 50 ms.',

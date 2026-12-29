@@ -22,7 +22,7 @@ export function useCapability(capability: Capability | undefined): CapabilitySta
     }
   }, [capability])
   if (capability === 'webgpu') return webgpu
-  if (capability === 'shared-memory') return globalThis.crossOriginIsolated ? 'available' : 'missing'
+  if (capability === 'shared-memory') return globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined' ? 'available' : 'missing'
   if (capability === 'scroll-timeline') return CSS.supports('animation-timeline: scroll()') ? 'available' : 'missing'
   return 'available'
 }

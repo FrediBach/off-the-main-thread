@@ -16,7 +16,7 @@ function Stage({ variant, params }: StageProps) {
     const start = performance.now()
     const joined = (ctx.variant === 'before' ? joinWithFind : joinWithMap)(orders, customers)
     ctx.span('Main', start, performance.now(), 'matching orders to customers')
-    ctx.end()
+    await ctx.end()
     setRows(joined.slice(0, 6))
     // Every row up to the match is compared. With a Map, each customer is stored once and each order looked up once.
     const position = new Map(customers.map((customer, i) => [customer.id, i + 1]))
@@ -33,26 +33,28 @@ function Stage({ variant, params }: StageProps) {
         </span>
       </div>
       {rows.length > 0 ? (
-        <table className="mt-3 w-full">
-          <thead className="text-left text-muted-foreground">
-            <tr>
-              <th className="pb-1 font-normal">Order</th>
-              <th className="pb-1 font-normal">Customer</th>
-              <th className="pb-1 font-normal">City</th>
-              <th className="pb-1 text-right font-normal">CHF</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="border-t">
-                <td className="py-1.5">{row.id}</td>
-                <td className="py-1.5">{row.customer.name}</td>
-                <td className="py-1.5">{row.customer.city}</td>
-                <td className="py-1.5 text-right">{formatNumber(row.total)}</td>
+        <div className="mt-3 min-h-0 overflow-auto">
+          <table className="w-full min-w-max">
+            <thead className="text-left text-muted-foreground">
+              <tr>
+                <th className="pb-1 font-normal">Order</th>
+                <th className="pb-1 font-normal">Customer</th>
+                <th className="pb-1 font-normal">City</th>
+                <th className="pb-1 text-right font-normal">CHF</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id} className="border-t">
+                  <td className="py-1.5">{row.id}</td>
+                  <td className="py-1.5">{row.customer?.name ?? 'Unknown'}</td>
+                  <td className="py-1.5">{row.customer?.city ?? '—'}</td>
+                  <td className="py-1.5 text-right">{formatNumber(row.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <p className="m-auto text-muted-foreground">Run it to match each order with its customer.</p>
       )}
@@ -64,8 +66,9 @@ export const joinSlide: SlideDef = {
   id: 'algorithm-first',
   chapter: 'Main thread',
   title: 'Matching orders to customers takes far too long',
+  question: 'Which version visits fewer customers as the lists grow?',
   problem: 'An order list needs each customer’s name, and the two come from different API calls. A find() inside a map() looks harmless and is instant with test data. But it walks the customer list again for every order, so ten times the data takes a hundred times as long.',
-  fix: 'Build a Map from customer id to customer once, then look each one up directly. Ten times the data now takes about ten times as long. No worker, no WebAssembly, two lines of code.',
+  fix: 'Build a Map from customer id to customer once, then look each one up directly. Ten times the data now takes about ten times as long. Keep the first entry for each id so duplicate keys behave as they did with find().',
   caveat: 'Look for this before reaching for anything else in this deck. A worker would only move the wait, and a pool of eight could cut it to an eighth at best. For a few dozen items, find() is perfectly fine.',
   agent: {
     title: 'Fix the algorithm first',
@@ -87,9 +90,11 @@ const rows = orders.map((order) => ({
       label: 'lookup in a Map',
       file: 'orders.ts',
       code: `
-const byId = new Map(
-  customers.map((customer) => [customer.id, customer]),
-)
+const byId = new Map()
+for (const customer of customers) {
+  // Like find(), keep the first match.
+  if (!byId.has(customer.id)) byId.set(customer.id, customer)
+}
 
 const rows = orders.map((order) => ({
   ...order,

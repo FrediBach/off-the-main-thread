@@ -123,7 +123,7 @@ function Stage({ variant, running }: StageProps) {
         await sleep(ctx.params.look, ctx.signal)
         times.push(await show(next, performance.now(), ctx.variant))
       }
-      ctx.end()
+      await ctx.end()
       await Promise.all(ready.current.values())
       return {
         next: median(times),
@@ -164,6 +164,7 @@ export const viewerSlide: SlideDef = {
   id: 'next-photo',
   chapter: 'Ahead of time',
   title: 'The next photo takes a moment to appear',
+  question: 'What does a faster next photo cost in memory?',
   problem: 'A photo viewer decodes a picture when someone asks for it. It does so in a worker and nothing freezes, yet every click on “Next” is followed by a pause. While people look at a photo, the viewer does nothing, although it could guess what comes next.',
   fix: 'Once a photo is on screen, decode its neighbours: first the next one, then the previous one. A click then only has to draw a bitmap that is ready. Let go of photos that are no longer neighbours, so memory does not grow with the album.',
   caveat: 'It only helps if people look at a photo for longer than decoding takes. Set it to 50 ms, as if someone flicks through the album, to see the lead run out. The photos after the last click are decoded for nothing, and with files from a network that also costs data, so do less if the visitor has asked to save data. The memory shown here is calculated from the dimensions, not measured.',

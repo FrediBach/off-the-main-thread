@@ -110,7 +110,7 @@ function Stage({ variant, params, running }: StageProps) {
       gaps.push(now - last)
       last = now
     }
-    ctx.end()
+    await ctx.end()
     moveTo(HOME)
     return { fps: (gaps.length / (last - start)) * 1000, frame: median(gaps), main: main / gaps.length }
   })
@@ -139,12 +139,13 @@ export const scatterSlide: SlideDef = {
   id: 'scatter-plot',
   chapter: 'WebGPU',
   title: 'Zooming a large scatter plot turns into a slideshow',
+  question: 'How many frames can this device draw while you zoom?',
   problem: 'An operations team explores a day of requests, one dot per request, to spot outliers that averages hide. Canvas 2D draws one dot per call. At a million dots, that is a million calls for every frame, and panning turns into a series of stills.',
   fix: 'Upload the points once and draw them all with a single instanced WebGPU call. Panning and zooming change three numbers. The graphics card works out where each dot goes.',
-  caveat: 'You give up conveniences: text, axes and hit testing are yours to build, usually as HTML or SVG on top. Below roughly ten thousand points, Canvas 2D is fine and much less code.',
+  caveat: 'You give up conveniences: text, axes and hit testing are yours to build, usually as HTML or SVG on top. Test Canvas 2D first. The crossover depends on your marks and devices.',
   agent: {
     title: 'Draw many marks in one call',
-    prompt: 'When a chart redraws far more than ten thousand marks per frame, upload the data to a GPU buffer once and draw it with a single instanced WebGPU call. To pan and zoom, update only a small uniform buffer. Build text and axes as HTML or SVG on top, and plan how hit testing will work. Handle a lost device, and keep a fallback for browsers without WebGPU. Below roughly ten thousand marks, stay with Canvas 2D.',
+    prompt: 'Use 10,000 marks per frame as a starting point for testing Canvas 2D. If drawing misses the frame budget, upload the data to a GPU buffer once and draw it with a single instanced WebGPU call. To pan and zoom, update only a small uniform buffer. Build text and axes as HTML or SVG on top, and plan how hit testing will work. Handle a lost device, and keep a fallback for browsers without WebGPU.',
   },
   variants: {
     before: {

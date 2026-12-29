@@ -9,14 +9,15 @@ const AXIS_HEIGHT = 18
 const GUTTER = 64
 
 /** Joins spans on the same lane that are too close to tell apart on screen. */
-function mergeSpans(spans: Span[], gap: number): Span[] {
-  const merged: Span[] = []
+function mergeSpans(spans: Span[], gap: number) {
+  const merged: (Span & { count: number })[] = []
   for (const span of [...spans].sort((a, b) => a.start - b.start)) {
     const last = merged.at(-1)
-    if (last && span.start - last.end < gap) {
+    if (last && !last.point && !span.point && span.start - last.end < gap) {
+      last.count++
       last.end = Math.max(last.end, span.end)
       if (last.label !== span.label) last.label = undefined
-    } else merged.push({ ...span })
+    } else merged.push({ ...span, count: 1 })
   }
   return merged
 }
@@ -115,7 +116,15 @@ export function RunTimeline({ result, title, maxTime, maxFrame }: Props) {
                   {(laneHeight > 9 || row === 0 || row === lanes.length - 1) && (
                     <text x={0} y={top + laneHeight - (laneHeight > 9 ? 5 : 1)} className="fill-muted-foreground">{lane.name}</text>
                   )}
-                  {lane.spans.map((span, i) => (
+                  {lane.spans.map((span, i) => span.point ? (
+                    <line
+                      key={i}
+                      x1={x(span.start)} x2={x(span.start)}
+                      y1={top + 1} y2={top + laneHeight - 2}
+                      stroke={fill} strokeWidth={1.5}
+                      {...hover(`${lane.name} · ${span.label ?? 'update'} at ${formatMetric(span.start, 'ms')}`)}
+                    />
+                  ) : (
                     <rect
                       key={i}
                       x={x(span.start)}
@@ -123,7 +132,9 @@ export function RunTimeline({ result, title, maxTime, maxFrame }: Props) {
                       width={Math.max(1, Math.min(width, x(span.end)) - x(span.start) - 0.5)}
                       height={laneHeight - 3}
                       fill={fill}
-                      {...hover(`${lane.name}: ${span.label ?? 'busy'}, ${formatMetric(span.end - span.start, 'ms')}`)}
+                      {...hover(span.count > 1
+                        ? `${lane.name} · ${span.count} intervals`
+                        : `${lane.name} · ${span.label ?? 'busy'}, ${formatMetric(span.end - span.start, 'ms')}`)}
                     />
                   ))}
                 </g>

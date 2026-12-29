@@ -10,6 +10,8 @@ export interface Span {
   start: number
   end: number
   label?: string
+  /** A timestamp without a duration. */
+  point?: boolean
 }
 
 /** The gap between two animation frames on the main thread. */
@@ -40,8 +42,10 @@ export interface ScenarioContext {
   signal: AbortSignal
   /** Finish untimed setup, let the page settle, then start the clock. */
   begin(): Promise<void>
-  /** Stop the clock early, before untimed teardown. */
-  end(): void
+  /** Stop the clock and await the last frame before untimed teardown. */
+  end(): Promise<void>
+  /** A point in time with no measured duration. */
+  mark(lane: string, time: number, label: string): void
   /** Record work on a lane. Arguments are `performance.now()` values. */
   span(lane: string, start: number, end: number, label?: string): void
 }
@@ -52,6 +56,7 @@ export interface StageProps {
   variant: VariantId
   params: Params
   running: boolean
+  clearError(): void
 }
 
 export interface ParamDef {
@@ -84,6 +89,7 @@ export interface SlideDef {
   id: string
   chapter: Chapter
   title: string
+  question: string
   problem: ReactNode
   fix: ReactNode
   /** When this technique does not pay off. */

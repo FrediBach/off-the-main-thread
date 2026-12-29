@@ -1,6 +1,6 @@
 import type { Frame } from './types'
 
-/** Anything above this feels like a hang, and is what browsers call a long task. */
+/** Threshold for gaps between animation callbacks. A gap can include several tasks. */
 export const LONG_FRAME = 50
 
 /** Resolves on the next animation frame, or soon after if the tab is hidden and frames are paused. */

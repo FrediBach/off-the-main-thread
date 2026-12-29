@@ -66,12 +66,12 @@ function Stage({ variant, params, running }: StageProps) {
     const busy = await scrollWhileBusy(view)
     ctx.span('Main', busy.start, busy.end, 'app is busy')
     await sleep(300, ctx.signal)
-    ctx.end()
+    await ctx.end()
 
     if (ctx.variant === 'after') return { work: median(work) }
     // The first update can come as late as after the block, so count from the start of the scroll.
     const times = [busy.scrolledAt, ...updates.current]
-    for (const time of updates.current) ctx.span('Effects', time, time + 3, 'updated by script')
+    for (const time of updates.current) ctx.mark('Effects', time, 'updated by script')
     return { work: median(work), stuck: Math.max(...times.slice(1).map((time, i) => time - times[i])) }
   })
 
@@ -127,6 +127,7 @@ export const scrollingSlide: SlideDef = {
   id: 'scroll-effects',
   chapter: 'Modern CSS',
   title: 'Scroll effects lag behind the scrolling',
+  question: 'Does the progress bar keep up with the photos?',
   problem: 'Photos fade in as they enter the screen, and a bar shows the progress. A scroll listener updates both. Browsers scroll on a separate thread, so the page moves on while the effects wait for the main thread. When it is busy, people scroll through empty space.',
   fix: 'Tie a CSS animation to the scroll position instead of to time. animation-timeline: scroll() follows the scroll area, view() follows an element’s way across the screen. With transform and opacity, the effect stays in step with the scrolling.',
   caveat: 'CSS is not cheaper on a free main thread: with 3,000 photos it took 10 ms per frame, a careful listener 2 ms. So animate a few things, not thousands. JavaScript cannot see what CSS does while the page is blocked, so we filmed it: in one second, the listener’s bar changed once at most, the CSS bar 56 times. Older browsers need a fallback behind @supports.',

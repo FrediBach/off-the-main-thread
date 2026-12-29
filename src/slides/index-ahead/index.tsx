@@ -23,7 +23,7 @@ function Stage({ variant, params, running }: StageProps) {
   const worker = useWorkerClient<HelpApi>(() => new Worker(new URL('./help.worker.ts', import.meta.url), { type: 'module' }))
   /** Goes up each time the page is opened, so that an earlier visit cannot prepare the index of a later one. */
   const visit = useRef(0)
-  const latest = useRef('')
+  const latest = useRef(0)
   const recording = useRef<ScenarioContext | null>(null)
   const [text, setText] = useState('')
   const [result, setResult] = useState<SearchResult | null>(null)
@@ -31,7 +31,7 @@ function Stage({ variant, params, running }: StageProps) {
 
   const open = async (articles: number) => {
     visit.current++
-    latest.current = ''
+    latest.current++
     setText('')
     setResult(null)
     setDelay(null)
@@ -56,17 +56,24 @@ function Stage({ variant, params, running }: StageProps) {
     visitPage().catch(() => {}) // Rejects only when the slide unmounts.
   }, [params.articles, variant])
 
-  /** Resolves to the time until the results were on screen. */
+  /** Return a paint timestamp only for a current result. */
   const onKeystroke = async (next: string, pressedAt: number) => {
-    latest.current = next
-    flushSync(() => setText(next))
+    const id = ++latest.current
+    flushSync(() => {
+      setText(next)
+      setResult(null)
+      setDelay(null)
+    })
+    if (!next) return
     const reply = await worker().call('search', next)
     recording.current?.span('Worker', reply.start, reply.end, `search “${next}”`)
-    if (latest.current === next) setResult(reply.value)
+    if (id !== latest.current) return
+    flushSync(() => setResult(reply.value))
     await nextPaint()
-    const took = performance.now() - pressedAt
-    if (latest.current === next) setDelay(took)
-    return took
+    if (id !== latest.current) return
+    const painted = performance.now()
+    setDelay(painted - pressedAt)
+    return painted
   }
 
   useScenario(async (ctx) => {
@@ -84,22 +91,25 @@ function Stage({ variant, params, running }: StageProps) {
       const prepared = ctx.variant === 'after' ? prepareWhenIdle() : Promise.resolve(0)
       prepared.catch(() => {}) // Awaited below, unless the run is aborted first.
 
-      const delays: Promise<number>[] = []
+      const paints: Promise<number | undefined>[] = []
       for (let i = 0; i < TYPED.length; i++) {
         const pressedAt = opened + FIRST_KEY + i * KEY_INTERVAL
         await sleep(Math.max(0, pressedAt - performance.now()), ctx.signal)
-        delays.push(onKeystroke(TYPED.slice(0, i + 1), pressedAt))
+        paints.push(onKeystroke(TYPED.slice(0, i + 1), pressedAt))
       }
-      const all = await Promise.all(delays)
-      return { firstKey: all[0], settle: all[all.length - 1], unused: await prepared }
+      const displayed = (await Promise.all(paints)).filter((at) => at !== undefined)
+      const firstKeyAt = opened + FIRST_KEY
+      const lastKeyAt = firstKeyAt + (TYPED.length - 1) * KEY_INTERVAL
+      if (!displayed.length) throw new Error('No search result was displayed.')
+      return { firstKey: displayed[0] - firstKeyAt, settle: displayed.at(-1)! - lastKeyAt, unused: await prepared }
     } finally {
       recording.current = null
     }
   })
 
   return (
-    <div className="flex h-full flex-col px-4 py-3 text-sm">
-      <div className="flex items-center gap-4">
+    <div className="flex h-full flex-col overflow-auto px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-4">
         <input
           type="search"
           aria-label="Search help articles"
@@ -107,9 +117,9 @@ function Stage({ variant, params, running }: StageProps) {
           value={text}
           readOnly={running}
           onChange={(event) => void onKeystroke(event.target.value, event.timeStamp).catch(() => {})}
-          className="h-9 min-w-0 flex-1 field px-3 text-base -outline-offset-1!"
+          className="h-9 min-w-0 basis-full sm:flex-1 field px-3 text-base -outline-offset-1!"
         />
-        <span className="w-44 text-right text-muted-foreground">
+        <span className="text-muted-foreground sm:w-44 sm:text-right">
           {delay === null ? `${formatNumber(params.articles)} articles` : `Key to results ${formatNumber(Math.round(delay))} ms`}
         </span>
         <Button variant="outline" size="sm" disabled={running} onClick={() => void visitPage().catch(() => {})}>
@@ -134,6 +144,7 @@ export const indexAheadSlide: SlideDef = {
   id: 'index-ahead',
   chapter: 'Ahead of time',
   title: 'The first search on the page is the slow one',
+  question: 'When do you see the first matches? What if you never search?',
   problem: 'A help centre searches its articles in the browser. The index for that is built when it is first needed, which is at the first key. A worker does it, so nothing freezes, but the results have to wait for it. Until then the page sat idle while the visitor was reading.',
   fix: 'Build the index as soon as the page has opened and has nothing urgent left to do. requestIdleCallback() tells you when. The search itself stays the same. If someone types before the index is ready, they wait only for the rest of it.',
   caveat: 'Visitors who never search pay for the index too, in battery and memory. If few of them search, wait for a sign such as focus on the field. If the articles rarely change, build the index when you deploy and send it as a file. Safari may lack requestIdleCallback(), so have a timeout as a fallback. Both versions use the worker here, so the difference is only when the work happens.',
@@ -179,7 +190,7 @@ self.onmessage = ({ data }) => {
     options: [5000, 20000, 60000].map((value) => ({ value, label: `${formatNumber(value)} articles` })),
   }],
   metrics: [
-    { key: 'firstKey', label: 'First key to results', unit: 'ms', better: 'lower' },
+    { key: 'firstKey', label: 'First key to displayed results', unit: 'ms', better: 'lower' },
     { key: 'settle', label: 'Last key to results', unit: 'ms', better: 'lower' },
     { key: 'unused', label: 'Work if nobody searches', unit: 'ms', better: 'lower' },
   ],

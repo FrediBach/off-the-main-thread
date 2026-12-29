@@ -25,6 +25,15 @@ export async function runScenario(
   }
   document.addEventListener('visibilitychange', onVisibility)
 
+  const end = async () => {
+    if (!recorder || endedAt !== undefined) return
+    endedAt = performance.now()
+    // Keep the whole gap containing the last work, then let the scenario tear down.
+    await nextFrame()
+    recorder.stop()
+    signal.throwIfAborted()
+  }
+
   try {
     const metrics = await scenario({
       variant,
@@ -36,24 +45,23 @@ export async function runScenario(
         await nextPaint()
         signal.throwIfAborted()
         recorder?.stop()
+        endedAt = undefined
         spans.length = 0
         recorder = new FrameRecorder()
       },
-      end() {
-        endedAt ??= performance.now()
+      end,
+      mark(lane, time, label) {
+        if (!recorder) return
+        const start = time - recorder.origin
+        spans.push({ lane, start, end: start, label, point: true })
       },
       span(lane, start, end, label) {
         if (!recorder) return
         spans.push({ lane, start: start - recorder.origin, end: end - recorder.origin, label })
       },
     })
-    if (!recorder) throw new Error('Scenario finished without calling begin().')
-    endedAt ??= performance.now()
-
-    // One more frame, so work done just before the end shows up as a long frame.
-    await nextFrame()
-    await nextFrame()
-    recorder.stop()
+    await end()
+    if (!recorder || endedAt === undefined) throw new Error('Scenario finished without calling begin().')
     signal.throwIfAborted()
     if (wasHidden) throw new DiscardedRunError()
 

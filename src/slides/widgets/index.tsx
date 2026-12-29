@@ -99,7 +99,7 @@ function Stage({ variant, params, running }: StageProps) {
       ctx.span('Main', start, end, 'resizing widgets')
       await nextPaint()
     }
-    ctx.end()
+    await ctx.end()
     return { settled: median(times), wrong, renders }
   })
 
@@ -134,6 +134,7 @@ export const widgetsSlide: SlideDef = {
   id: 'container-queries',
   chapter: 'Modern CSS',
   title: 'Dashboard widgets flash the wrong layout on resize',
+  question: 'Can you spot a layout change after the resize?',
   problem: 'Widgets adapt to the space they get, not to the window, so each one uses a hook that observes its own width. But the browser reports a new width only after layout, and React renders after that. So one frame shows widgets in a layout that no longer fits.',
   fix: 'Make each slot a container and write the breakpoints as @container rules. The browser picks the right layout while it does the layout anyway. The first frame is already right, and React has nothing to do.',
   caveat: 'This is about correct frames and less code more than speed. One shared observer that only toggles classes is about as fast as CSS in our tests. A container query can change styles only. To render different content, you still need the width in JavaScript.',

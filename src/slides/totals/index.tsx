@@ -18,8 +18,18 @@ const dayLabel = (day: number) =>
 const WeekBars = memo(function WeekBars({ weeks }: { weeks: number[] }) {
   const top = Math.max(...weeks)
   return (
-    <div className="flex h-full items-end gap-px">
-      {weeks.map((revenue, i) => <div key={i} className="flex-1 bg-ring" style={{ height: `${(revenue / top) * 100}%` }} />)}
+    <div className="flex h-full items-end">
+      {weeks.map((revenue, i) => {
+        const days = Math.min(7, DAYS - i * 7)
+        return (
+          <div
+            key={i}
+            title={`${dayLabel(i * 7)} · CHF ${(revenue / 100).toFixed(2)}`}
+            className={days < 7 ? 'bg-signal' : 'border-r border-background bg-ring'}
+            style={{ width: `${(days / DAYS) * 100}%`, height: `${(revenue / top) * 100}%` }}
+          />
+        )
+      })}
     </div>
   )
 })
@@ -81,7 +91,7 @@ function Stage({ variant, params, running }: StageProps) {
       times.push(end - start)
       ctx.span('Main', start, end, 'updating the range')
     }
-    ctx.end()
+    await ctx.end()
     return { step: median(times), ahead, work: times.reduce((sum, time) => sum + time, ahead) }
   })
 
@@ -99,7 +109,7 @@ function Stage({ variant, params, running }: StageProps) {
           const day = Number(event.target.value)
           select(edge === 'from' ? { from: Math.min(day, range.to - 1), to: range.to } : { from: range.from, to: Math.max(day, range.from + 1) })
         }}
-        className="flex-1 accent-foreground"
+        className="min-w-0 flex-1 accent-foreground"
       />
       <span className="w-14 text-right text-muted-foreground">{dayLabel(range[edge])}</span>
     </label>
@@ -108,7 +118,7 @@ function Stage({ variant, params, running }: StageProps) {
   return (
     <div className="flex h-full flex-col px-4 py-3 text-sm">
       <div className="flex justify-between">
-        <span>{formatNumber(params.sales)} sales in 2026, revenue per week</span>
+        <span>{formatNumber(params.sales)} sales in 2026, revenue per week (last bar covers 31 Dec only)</span>
         <span className="text-muted-foreground">{answer && `Adding up took ${formatMetric(answer.took, 'ms')}`}</span>
       </div>
       <div className="mt-2 text-2xl leading-8 tracking-tight">
@@ -118,7 +128,7 @@ function Stage({ variant, params, running }: StageProps) {
         </span>
       </div>
       {/* As wide as the tracks of the sliders below it. */}
-      <div className="relative mt-2 mr-17 mb-2 ml-13 min-h-0 flex-1" role="img" aria-label="Revenue per week">
+      <div className="relative mt-2 mr-17 mb-2 ml-13 min-h-0 flex-1" role="img" aria-label="Revenue per week, final bar covers 31 December only">
         <WeekBars weeks={weeks} />
         <div
           className="absolute inset-y-0 border-x border-signal bg-signal/25"
@@ -135,6 +145,7 @@ export const totalsSlide: SlideDef = {
   id: 'running-totals',
   chapter: 'Ahead of time',
   title: 'Dragging a date range adds up the same sales again and again',
+  question: 'How much work up front saves time on every drag?',
   problem: 'A sales dashboard shows the revenue for a range of dates. Each step of the slider filters the whole year and adds up what is left. The next step changes the range by a day and starts from zero, so the slider lags behind the pointer.',
   fix: 'Go through the sales once and store the running total after each one. The revenue of any range is then the total at its end minus the total at its start. Two binary searches find those positions. That single pass prepares the answer to every range, so there is nothing to guess.',
   caveat: 'It works for sums, counts and averages, but not for medians or for the highest value. The sales have to be sorted, a late or corrected one changes every total after it, and the totals take 8 bytes per sale. If people look at one range and leave, a simple loop is enough.',

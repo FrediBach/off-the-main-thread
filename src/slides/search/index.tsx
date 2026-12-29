@@ -15,12 +15,13 @@ const KEY_INTERVAL = 110
 function Stage({ variant, params, running }: StageProps) {
   const worker = useWorkerClient<SearchApi>(() => new Worker(new URL('./search.worker.ts', import.meta.url), { type: 'module' }))
   const catalogue = useRef<string[]>([])
-  const queued = useRef<string | null>(null)
+  const latest = useRef(0)
+  const queued = useRef<{ query: string; id: number } | null>(null)
   const loop = useRef<Promise<void> | null>(null)
   const recording = useRef<ScenarioContext | null>(null)
   const searches = useRef(0)
   const [text, setText] = useState('')
-  const [results, setResults] = useState<string[]>([])
+  const [results, setResults] = useState<string[] | null>([])
   const [delay, setDelay] = useState<number | null>(null)
 
   const load = async (size: number) => {
@@ -29,21 +30,26 @@ function Stage({ variant, params, running }: StageProps) {
   }
 
   useEffect(() => {
+    latest.current++
+    queued.current = null
+    setText('')
+    setResults([])
+    setDelay(null)
     load(params.products).catch(() => {}) // Rejects only when the slide unmounts.
-  }, [params.products])
+  }, [params.products, variant])
 
   // Only one search is in flight. While it runs, newer queries replace each other in the queue.
-  const searchLatest = (query: string) => {
-    queued.current = query
+  const searchLatest = (query: string, id: number) => {
+    queued.current = { query, id }
     loop.current ??= (async () => {
       try {
         while (queued.current !== null) {
-          const next = queued.current
+          const { query: next, id: request } = queued.current
           queued.current = null
           const reply = await worker().call('search', next)
           searches.current++
           recording.current?.span('Worker', reply.start, reply.end, `search “${next}”`)
-          setResults(reply.value)
+          if (request === latest.current) setResults(reply.value)
         }
       } finally {
         loop.current = null
@@ -54,21 +60,32 @@ function Stage({ variant, params, running }: StageProps) {
 
   /** Handles one keystroke. Resolves to the time until the letter was on screen. */
   const onKeystroke = async (next: string, pressedAt: number, active = variant) => {
-    flushSync(() => setText(next))
+    const id = ++latest.current
+    queued.current = null
+    flushSync(() => {
+      setText(next)
+      setResults(next ? null : [])
+    })
+    if (!next) {
+      setDelay(null)
+      return 0
+    }
     if (active === 'before') {
       const start = performance.now()
       const found = search(catalogue.current, next)
       searches.current++
       recording.current?.span('Main', start, performance.now(), `search “${next}”`)
       setResults(found)
-    } else searchLatest(next).catch(() => {})
+    } else searchLatest(next, id).catch(() => {})
     await nextPaint()
     const took = performance.now() - pressedAt
-    setDelay(took)
+    if (id === latest.current) setDelay(took)
     return took
   }
 
   useScenario(async (ctx) => {
+    latest.current++
+    queued.current = null
     await load(ctx.params.products)
     setText('')
     setResults([])
@@ -101,8 +118,8 @@ function Stage({ variant, params, running }: StageProps) {
   })
 
   return (
-    <div className="flex h-full flex-col px-4 py-3 text-sm">
-      <div className="flex items-center gap-4">
+    <div className="flex h-full flex-col overflow-auto px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-4">
         <input
           type="search"
           aria-label="Search products"
@@ -110,13 +127,15 @@ function Stage({ variant, params, running }: StageProps) {
           value={text}
           readOnly={running}
           onChange={(event) => void onKeystroke(event.target.value, event.timeStamp)}
-          className="h-9 min-w-0 flex-1 field px-3 text-base -outline-offset-1!"
+          className="h-9 min-w-0 basis-full sm:flex-1 field px-3 text-base -outline-offset-1!"
         />
-        <span className="w-44 text-right text-muted-foreground">
+        <span className="text-muted-foreground sm:w-44 sm:text-right">
           {delay === null ? `${formatNumber(params.products)} products` : `Key to screen ${formatNumber(Math.round(delay))} ms`}
         </span>
       </div>
-      {results.length > 0 ? (
+      {results === null ? (
+        <p role="status" className="m-auto text-muted-foreground">Searching…</p>
+      ) : results.length > 0 ? (
         <ul className="mt-2">
           {results.map((name, i) => <li key={i} className="border-b py-1.5 last:border-0">{name}</li>)}
         </ul>
@@ -131,12 +150,13 @@ export const searchSlide: SlideDef = {
   id: 'search-as-you-type',
   chapter: 'Web Workers',
   title: 'Search as you type swallows keystrokes',
+  question: 'When do the letters appear, and when do the right matches arrive?',
   problem: 'An electronics shop filters its whole catalogue on each keystroke and forgives typos. One search takes longer than the pause between two keys, so letters show up late and the delay grows with every one typed.',
   fix: 'Search in a worker, with at most one search in flight. While it runs, remember only the newest query. Searches for text the user has already typed past never start.',
   caveat: 'A plain queue in a worker keeps typing smooth but still works through every outdated query. Skipping them is what makes the results catch up. Debouncing helps too, though it delays every search.',
   agent: {
     title: 'Skip outdated requests',
-    prompt: 'When every keystroke or drag step triggers heavy work, run it in a worker with at most one job in flight. While it runs, remember only the newest input, and start that when the job ends. Do not queue every input, and do not rely on debouncing alone, because it delays every result. Measure the time from key press to paint, and from the last key to the final results.',
+    prompt: 'When every keystroke or drag step triggers heavy work, run it in a worker with at most one job in flight. While it runs, remember only the newest input, and start that when the job ends. Increment a request ID on every edit, including clear. Clear old results, show a pending state for nonempty queries and publish only replies matching the current ID. Do not queue every input, and do not rely on debouncing alone, because it delays every result. Measure the time from key press to paint, and from the last key to the final results.',
   },
   variants: {
     before: {
@@ -151,26 +171,36 @@ input.oninput = () => {
     },
     after: {
       label: 'worker, newest query only',
-      file: 'search-box.ts',
+      file: 'search-box.ts and search.worker.ts',
       code: `
-let queued: string | null = null
+let latest = 0
+let queued = null
 let busy = false
 
 input.oninput = () => {
-  queued = input.value
+  const id = ++latest
+  const query = input.value
+  queued = query ? { id, query } : null
+  if (query) showPending()
+  else clearResults()
   if (!busy) searchNext()
 }
 
 function searchNext() {
   busy = queued !== null
-  if (!busy) return
+  if (!queued) return
   worker.postMessage(queued)
   queued = null
 }
 
-worker.onmessage = (event) => {
-  showResults(event.data)
+worker.onmessage = ({ data }) => {
+  if (data.id === latest) showResults(data.results)
   searchNext()
+}
+
+// search.worker.ts
+self.onmessage = ({ data: { id, query } }) => {
+  self.postMessage({ id, results: search(catalogue, query) })
 }`,
     },
   },

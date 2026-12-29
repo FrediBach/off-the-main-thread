@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { usePlayback } from '@/lib/use-playback'
 import { LONG_FRAME } from '@/lib/bench/frames'
 import { formatNumber } from '@/lib/format'
 import { themeColor } from '@/lib/theme'
@@ -11,11 +12,13 @@ const CAP = 250
  * The main thread's last six seconds. Every frame is a block as wide and as tall as it
  * took to produce, so a smooth page is a thin line and a frozen one is a wall.
  */
-export function FrameMonitor({ large }: { large?: boolean }) {
+export function FrameMonitor({ large, running = false }: { large?: boolean; running?: boolean }) {
+  const { playing, toggle } = usePlayback(running)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const readoutRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
+    if (!playing) return
     const canvas = canvasRef.current!
     const context = canvas.getContext('2d')!
     const frames: { end: number; duration: number }[] = []
@@ -62,11 +65,21 @@ export function FrameMonitor({ large }: { large?: boolean }) {
       observer.disconnect()
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [large])
+  }, [large, playing])
 
   // The canvas is taken out of the flow, because its backing store would otherwise set the height it is measured by.
   const canvas = (
-    <canvas ref={canvasRef} className="absolute inset-0 size-full" role="img" aria-label="Frame times over the last six seconds" />
+    <>
+      <canvas ref={canvasRef} className="absolute inset-0 size-full" role="img" aria-label="Frame times over the last six seconds" />
+      {!running && (
+        <button
+          className="absolute top-0 right-0 bg-card px-1 text-xs underline motion-safe:hidden"
+          onClick={toggle}
+        >
+          {playing ? 'Pause' : 'Play'} frames
+        </button>
+      )}
+    </>
   )
 
   if (large)
@@ -74,12 +87,12 @@ export function FrameMonitor({ large }: { large?: boolean }) {
       <div className="flex flex-1 flex-col px-5 pt-4 pb-3">
         <div className="text-sm text-muted-foreground">Worst frame in the last 6 seconds</div>
         <div className="mt-1 text-[4rem] leading-none tracking-[-0.055em]">
-          <span ref={readoutRef} />
+          <span ref={readoutRef}>—</span>
           <span className="ml-2 text-xl tracking-normal text-muted-foreground">ms</span>
         </div>
         <div className="relative mt-3 min-h-28 flex-1">{canvas}</div>
         <div className="mt-2 flex justify-between gap-4 border-t pt-2 text-xs text-muted-foreground">
-          <span>Main thread, live</span>
+          <span>Main thread, {playing ? 'live' : 'paused'}</span>
           <span className="flex items-center gap-2">
             <span className="size-2 bg-signal" />
             Frame over {LONG_FRAME} ms
@@ -91,8 +104,8 @@ export function FrameMonitor({ large }: { large?: boolean }) {
   return (
     <div className="flex flex-1 gap-4 border-t px-4 py-2">
       <div className="w-32 shrink-0 self-end text-xs leading-snug text-muted-foreground">
-        <div className="font-medium text-foreground">Main thread, live</div>
-        Worst frame <span className="text-foreground"><span ref={readoutRef} /> ms</span>
+        <div className="font-medium text-foreground">Main thread, {playing ? 'live' : 'paused'}</div>
+        Worst frame <span className="text-foreground"><span ref={readoutRef}>—</span> ms</span>
       </div>
       <div className="relative min-h-9 flex-1">{canvas}</div>
     </div>

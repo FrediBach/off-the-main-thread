@@ -1,11 +1,12 @@
 import type { SlideDef } from '@/lib/bench/types'
 import { describeChange, formatMetric } from '@/lib/format'
 import { slides } from '@/slides'
-import { measured } from './measured'
+import { type Measurement, measured } from './measured'
 
 /** The improvement in a slide's first metric, for the navigation. */
 export interface Gain {
   metric: string
+  settings: string
   /** How many times better the optimised version is. Null if the page cannot measure it. */
   ratio: number | null
   /** "12× lower" */
@@ -14,12 +15,18 @@ export interface Gain {
   detail: string
 }
 
-export function gainOf({ metrics: [metric] }: SlideDef, { before, after }: { before: number; after: number | null }): Gain {
+export function gainOf(
+  { params, metrics: [metric] }: SlideDef,
+  { before, after, device = 'M1 Pro', settings: recorded }: Omit<Measurement, 'metric'>,
+): Gain {
+  const defaults = params?.map((param) => param.options.find((option) => option.value === param.initial)?.label)
+  const settings = [device, 'Default settings', recorded ?? defaults?.join(', ')].filter(Boolean).join(' · ')
   const from = formatMetric(before, metric.unit)
   if (after === null) {
-    return { metric: metric.label, ratio: null, summary: 'not measurable', detail: `${from} before. CSS runs the fix off the main thread, where scripts cannot see it.` }
+    return { settings, metric: metric.label, ratio: null, summary: 'not measurable', detail: `${from} before. CSS runs the fix off the main thread, where scripts cannot see it.` }
   }
   return {
+    settings,
     metric: metric.label,
     ratio: metric.better === 'lower' ? before / after : after / before,
     summary: describeChange(before, after) ?? '',
@@ -41,4 +48,4 @@ const FULL = 1000
  * Every measured gain lights at least one, so that a small gain differs from none.
  */
 export const litSegments = (ratio: number) =>
-  Math.min(SEGMENTS, Math.max(1, Math.round((Math.log10(ratio) / Math.log10(FULL)) * SEGMENTS)))
+  ratio <= 1 ? 0 : Math.min(SEGMENTS, Math.max(1, Math.round((Math.log10(ratio) / Math.log10(FULL)) * SEGMENTS)))

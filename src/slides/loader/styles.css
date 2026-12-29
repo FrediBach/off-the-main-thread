@@ -26,7 +26,7 @@
   }
 }
 
-/* The app disables animations for people who prefer less motion. Here, the motion is the content. */
+/* Only mounted during explicit playback when reduced motion is requested. */
 @media (prefers-reduced-motion: reduce) {
   .loader.is-css > div {
     animation-duration: 1.6s !important;

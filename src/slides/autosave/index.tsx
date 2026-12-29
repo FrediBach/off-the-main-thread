@@ -7,7 +7,7 @@ import { formatNumber } from '@/lib/format'
 import { fitCanvas } from '@/lib/use-size'
 import { themeColor, useIsDark } from '@/lib/theme'
 import { BOARD_HEIGHT, BOARD_WIDTH, type Note, type Shape, createDrawing } from './drawing'
-import { ShapeStore, removeDemoData, saveEverything } from './storage'
+import { PendingNote, ShapeStore, removeDemoData, saveEverything } from './storage'
 
 const STEPS = 90
 const PAUSE = 300
@@ -28,13 +28,15 @@ function drawStrokes(canvas: HTMLCanvasElement, shapes: Shape[]) {
   }
 }
 
-function Stage({ variant, params, running }: StageProps) {
+function Stage({ variant, params, running, clearError }: StageProps) {
   const shapes = useMemo(() => createDrawing(params.kilobytes), [params.kilobytes])
   const note = shapes[0] as Note
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const noteRef = useRef<HTMLDivElement>(null)
   const store = useRef<Promise<ShapeStore> | null>(null)
-  const timer = useRef(0)
+  const pending = useMemo(() => new PendingNote(), [shapes, variant])
+  const debounce = useRef<AbortController | null>(null)
+  const lastWrite = useRef<Promise<void> | null>(null)
   /** What has been saved since the run began, or the slide opened. */
   const saved = useRef({ characters: 0, times: 0, at: 0 })
   const [status, setStatus] = useState('')
@@ -44,7 +46,7 @@ function Stage({ variant, params, running }: StageProps) {
 
   const openStore = useCallback(() => (store.current ??= ShapeStore.open()), [])
   const cleanUp = useCallback(async () => {
-    clearTimeout(timer.current)
+    debounce.current?.abort()
     const open = store.current
     store.current = null
     await open?.then((opened) => opened.close(), () => {})
@@ -59,13 +61,20 @@ function Stage({ variant, params, running }: StageProps) {
   const onSaved = (characters: number) => {
     saved.current = { characters: saved.current.characters + characters, times: saved.current.times + 1, at: performance.now() }
   }
-  const showSaved = () =>
+  const showSaved = () => {
+    clearError()
     setStatus(`Saved ${formatNumber(saved.current.times)}×, ${formatNumber(kilobytes(saved.current.characters))} KB written`)
+  }
 
-  const saveNote = async () => {
+  const saveNote = () => pending.save(async (edit) => {
     const opened = await openStore()
-    await opened.save(note)
-    onSaved(JSON.stringify(note).length)
+    await opened.save(edit)
+    onSaved(JSON.stringify(edit).length)
+  })
+
+  const scheduleSave = async (signal: AbortSignal) => {
+    await sleep(PAUSE, signal)
+    await saveNote()
   }
 
   /** Moves the note and saves, the way each version does it. */
@@ -78,15 +87,21 @@ function Stage({ variant, params, running }: StageProps) {
       afterSave?.()
       return
     }
-    clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => {
-      saveNote().then(afterSave, () => setStatus('Saving failed'))
-    }, PAUSE)
+    debounce.current?.abort()
+    pending.edit(note)
+    const { signal } = (debounce.current = new AbortController())
+    const write = (lastWrite.current = scheduleSave(signal))
+    // Observe manual saves and superseded timers. The runner awaits the original promise.
+    write.then(() => {
+      if (!signal.aborted) afterSave?.()
+    }, () => {
+      if (!signal.aborted) setStatus('Saving failed')
+    })
   }
 
   useScenario(async (ctx) => {
     const board = canvasRef.current!
-    clearTimeout(timer.current)
+    debounce.current?.abort()
     setStatus('')
     try {
       // Opening the database is not timed.
@@ -106,9 +121,9 @@ function Stage({ variant, params, running }: StageProps) {
         work.push(end - start)
       }
       const lastMove = performance.now()
-      while (saved.current.times === 0) await sleep(5, ctx.signal)
+      if (ctx.variant === 'after') await lastWrite.current
       const { characters, times, at } = saved.current
-      ctx.end()
+      await ctx.end()
       showSaved()
       return { work: median(work), slowest: Math.max(...work), written: kilobytes(characters), saves: times, savedAfter: Math.max(0, at - lastMove) }
     } finally {
@@ -120,7 +135,15 @@ function Stage({ variant, params, running }: StageProps) {
     <div className="flex h-full flex-col text-sm">
       <div className="flex justify-between border-b px-4 py-2">
         <span>{formatNumber(shapes.length - 1)} pen strokes and a note to drag</span>
-        <span className="text-muted-foreground">{status || 'Nothing saved yet'}</span>
+        <span className="text-muted-foreground">
+          {status || 'Nothing saved yet'}
+          {status === 'Saving failed' && !running && (
+            <button className="ml-2 underline" onClick={() => {
+              setStatus('Saving…')
+              saveNote().then(showSaved, () => setStatus('Saving failed'))
+            }}>Retry</button>
+          )}
+        </span>
       </div>
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <canvas ref={canvasRef} role="img" aria-label="Drawing" className="absolute inset-0 size-full" />
@@ -145,12 +168,13 @@ export const autosaveSlide: SlideDef = {
   id: 'autosave',
   chapter: 'Main thread',
   title: 'Autosave makes the whiteboard stutter',
+  question: 'How often does a drag need to write to disk?',
   problem: 'A whiteboard keeps its state in a store that saves itself to localStorage on each change. While someone drags a note, that is once per frame. Each time, the app turns the whole drawing into a string and writes it, and localStorage makes the main thread wait for both.',
   fix: 'Save when the user pauses, and save only what changed. IndexedDB holds each shape as its own record and writes in the background. A long drag ends in one small write.',
   caveat: 'If the tab crashes, the last moments since the previous save are lost. Save at once when the page is hidden, using the visibilitychange event, and tell people when their work is stored. IndexedDB is clumsy to use directly, so a small wrapper such as idb helps. For a few settings, localStorage is fine, but it is full at about 5 MB.',
   agent: {
     title: 'Save small changes, later',
-    prompt: 'Look for `localStorage.setItem` and `JSON.stringify` in handlers for typing, dragging or scrolling, and in store plugins that persist state on each change. Both block the main thread and grow with the size of the state. Save after a pause of about 300 ms and at once on `visibilitychange`, when the page becomes hidden. If the state can exceed about 100 KB, move it to IndexedDB, with one record per item, and write only the changed ones. Migrate what users have already stored, handle a full disk, and show when the last save succeeded.',
+    prompt: 'Look for `localStorage.setItem` and `JSON.stringify` in handlers for typing, dragging or scrolling, and in store plugins that persist state on each change. Both block the main thread and grow with the size of the state. Save after a pause of about 300 ms and at once on `visibilitychange`, when the page becomes hidden. Use 100 KB as a starting point for testing IndexedDB against localStorage. Write only changed items. Snapshot revisions and keep them pending until the transaction commits. Clear only those revisions, retain newer edits and offer retry on abort. Migrate what users have already stored, handle a full disk, and show when the last save succeeded.',
   },
   variants: {
     before: {
@@ -169,17 +193,22 @@ const changed = new Map()
 let timer
 
 store.onShapeChange((shape) => {
-  changed.set(shape.id, shape)
+  changed.set(shape.id, structuredClone(shape))
   clearTimeout(timer)
   timer = setTimeout(save, 300)
 })
 
 function save() {
-  const transaction = db.transaction('shapes', 'readwrite')
-  for (const shape of changed.values()) {
-    transaction.objectStore('shapes').put(shape)
+  clearTimeout(timer)
+  const batch = new Map(changed)
+  const tx = db.transaction('shapes', 'readwrite')
+  tx.onabort = () => offerRetry(save)
+  tx.oncomplete = () => {
+    for (const [id, revision] of batch) {
+      if (changed.get(id) === revision) changed.delete(id)
+    }
   }
-  changed.clear()
+  for (const shape of batch.values()) tx.objectStore('shapes').put(shape)
 }
 
 document.addEventListener('visibilitychange', () => {

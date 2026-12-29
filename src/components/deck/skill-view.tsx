@@ -25,7 +25,8 @@ export function SkillView() {
         <div className="mt-5 max-w-[62ch] space-y-4 text-[0.98rem] leading-relaxed">
           <p>
             Coding agents write more and more of our front ends. This skill gives them the prompts from all
-            the other slides, plus a way of working: measure, find the cause, choose the simplest fix, measure again.
+            the other slides. Ask for a review to get a diagnosis and a way to reproduce the issue without changing files.
+            For implementation, ask it to measure a real interaction before and after a change.
           </p>
           <section>
             <h2 className="font-semibold">Use it in Claude Code</h2>

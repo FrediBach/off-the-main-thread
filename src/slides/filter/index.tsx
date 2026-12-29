@@ -192,8 +192,9 @@ function Stage({ variant, params, running }: StageProps) {
       const all = await Promise.all(delays)
       while (listed.current !== TYPED) await nextPaint()
       await nextPaint()
-      ctx.end()
-      return { work: median(work.current), worstKey: Math.max(...all), settle: performance.now() - lastKey, renders }
+      const settle = performance.now() - lastKey
+      await ctx.end()
+      return { work: median(work.current), worstKey: Math.max(...all), settle, renders }
     } finally {
       recording.current = null
     }
@@ -214,6 +215,7 @@ export const filterSlide: SlideDef = {
   id: 'state-placement',
   chapter: 'Main thread',
   title: 'Typing in a filter renders the whole page again',
+  question: 'Which parts of the page need to render for each key?',
   problem: 'A staff directory keeps the filter text in the state of its page component. When state changes, React renders that component and everything below it. So each letter also renders the list and the holiday calendar of all staff, which has nothing to do with the filter. The letter appears only when all of that is done.',
   fix: 'Move the state down into a component that holds just the field and the list, so the calendar is left alone. Pass the text to the list through useDeferredValue and memoise the list. React then shows the letter first and renders the list in slices that the next key can interrupt.',
   caveat: 'The list can lag a moment behind the field. useDeferredValue has no effect without memo, as the list would render right away anyway. The React Compiler can add the memoisation for you, but state in the right place needs none. If the list itself is very long, render fewer rows first.',

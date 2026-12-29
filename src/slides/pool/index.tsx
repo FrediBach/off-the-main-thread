@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useScenario } from '@/lib/bench/scenario-context'
 import type { SlideDef, StageProps } from '@/lib/bench/types'
 import { WorkerClient } from '@/lib/worker-client'
+import { poolSize } from './size'
 import { THUMB_HEIGHT, THUMB_WIDTH } from './thumbnail'
 import type { ThumbnailApi } from './thumbnail.worker'
 
@@ -10,8 +11,8 @@ const ROWS = 4
 const PHOTOS = COLUMNS * ROWS
 
 // Leave one core for the main thread.
-const spareCores = Math.max(2, (navigator.hardwareConcurrency || 4) - 1)
-const sizes = [...new Set([2, 4, spareCores])].sort((a, b) => a - b)
+const spareCores = poolSize(PHOTOS, navigator.hardwareConcurrency)
+const sizes = [...new Set([2, 4, spareCores].filter((n) => n <= spareCores))].sort((a, b) => a - b)
 
 const createClient = () =>
   new WorkerClient<ThumbnailApi>(new Worker(new URL('./thumbnail.worker.ts', import.meta.url), { type: 'module' }))
@@ -51,7 +52,7 @@ function Stage({ variant, params }: StageProps) {
         }
       }),
     )
-    ctx.end()
+    await ctx.end()
   })
 
   return (
@@ -76,12 +77,13 @@ export const poolSlide: SlideDef = {
   id: 'worker-pool',
   chapter: 'Web Workers',
   title: 'One worker thumbnails 48 photos one by one',
+  question: 'How much time can extra workers save on this device?',
   problem: 'A gallery upload shrinks photos in a worker before sending them. The page stays responsive, but the worker takes the photos in turn and the rest of the processor sits idle.',
   fix: 'Start several workers and let each one take the next photo as soon as it is free. The photos do not depend on each other, so the time drops almost in step with the number of cores.',
   caveat: 'Each worker needs its own memory and start-up time, so keep the pool alive and reuse it. More workers than cores gains nothing. Many processors mix fast and slow cores, so expect less than a perfect split.',
   agent: {
     title: 'Spread independent items over a pool',
-    prompt: 'When a worker handles many independent items one by one, use a pool. Start at most `navigator.hardwareConcurrency - 1` workers, but at least one, and reuse them. Let each worker take the next item from a shared queue as soon as it is free, rather than splitting the list up front. Keep results in their original order, make sure one failed item does not stop the rest, and watch memory use when items are large.',
+    prompt: 'When a worker handles many independent items one by one, use a pool. Reuse a pool sized to `Math.min(jobs.length, Math.max(1, (navigator.hardwareConcurrency || 4) - 1))`. Let each worker take the next item from a shared queue as soon as it is free, rather than splitting the list up front. Keep results in their original order, make sure one failed item does not stop the rest, and watch memory use when items are large.',
   },
   variants: {
     before: {
@@ -98,15 +100,21 @@ for (const photo of photos) {
       label: 'worker pool',
       file: 'thumbnails.ts',
       code: `
-const size = navigator.hardwareConcurrency - 1
+const cores = navigator.hardwareConcurrency || 4
+const size = Math.min(photos.length, Math.max(1, cores - 1))
 const pool = Array.from({ length: size }, createWorker)
 
 // Each worker pulls its next photo from one shared queue.
-const queue = [...photos]
+let next = 0
 await Promise.all(
   pool.map(async (worker) => {
-    while (queue.length > 0) {
-      show(await worker.thumbnail(queue.shift()))
+    while (next < photos.length) {
+      const i = next++
+      try {
+        showAt(i, await worker.thumbnail(photos[i]))
+      } catch (error) {
+        showErrorAt(i, error)
+      }
     }
   }),
 )`,
@@ -114,7 +122,7 @@ await Promise.all(
   },
   params: [{
     id: 'workers', label: 'Pool size', initial: spareCores,
-    options: sizes.map((value) => ({ value, label: value === spareCores ? `Pool of ${value} (cores minus one)` : `Pool of ${value}` })),
+    options: sizes.map((value) => ({ value, label: value === spareCores ? `Pool of ${value} (default)` : `Pool of ${value}` })),
   }],
   metrics: [
     { key: 'total', label: 'Time to finish', unit: 'ms', better: 'lower' },

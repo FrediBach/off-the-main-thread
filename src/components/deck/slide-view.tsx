@@ -1,8 +1,9 @@
 import { Play } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { FrameMonitor } from '@/components/bench/frame-monitor'
 import { ResultsPanel } from '@/components/bench/results-panel'
 import { useBench } from '@/components/bench/use-bench'
+import { Button } from '@/components/ui/button'
 import { Key, ToggleKey } from '@/components/ui/key'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleGroup } from '@/components/ui/toggle-group'
@@ -14,21 +15,31 @@ import { AgentPrompt } from './agent-prompt'
 import { CodeBlock } from './code-block'
 import { isTyping } from './keyboard'
 
-export function SlideView({ slide }: { slide: SlideDef }) {
-  const { variant, setVariant, params, setParams, running, error, run, register } = useBench(slide)
+export function SlideView({ slide, presenting }: { slide: SlideDef; presenting: boolean }) {
+  const { variant, setVariant, params, setParams, running, announcement, error, clearError, run, register } = useBench(slide)
   const capability = useCapability(slide.requires)
   const afterMissing = capability !== 'available'
   const blocked = variant === 'after' && afterMissing
   const { Stage } = slide
 
-  const compare = () => run(afterMissing ? ['before'] : ['before', 'after'])
+  const reverse = useRef(false)
+  const compare = (pairs = 1) => {
+    if (afterMissing || running) return
+    const order: VariantId[] = []
+    for (let i = 0; i < pairs; i++) {
+      if (reverse.current) order.push('after', 'before')
+      else order.push('before', 'after')
+      reverse.current = !reverse.current
+    }
+    void run(order)
+  }
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (isTyping(event) || running) return
       if (event.key === '1') setVariant('before')
       else if (event.key === '2') setVariant('after')
-      else if (event.key === 'c') void compare()
+      else if (event.key === 'c' && !afterMissing) compare()
       else return
       event.preventDefault()
     }
@@ -36,20 +47,32 @@ export function SlideView({ slide }: { slide: SlideDef }) {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  const tradeOff = (
+    <section className="max-w-[62ch] text-sm leading-normal text-muted-foreground">
+      <h2 className="font-semibold text-foreground">Trade-off</h2>
+      <p>{slide.caveat}</p>
+    </section>
+  )
+  const explanation = (
+    <div className="max-w-[62ch] space-y-3.5 leading-normal">
+      <section>
+        <h2 className="font-semibold">Problem</h2>
+        <p>{slide.problem}</p>
+      </section>
+      <section>
+        <h2 className="font-semibold">Fix</h2>
+        <p>{slide.fix}</p>
+      </section>
+    </div>
+  )
+
   return (
     <article className={cn(columns, 'pt-5 pb-7')}>
       <div className="min-w-0 px-4 sm:px-6 lg:pr-0 lg:pl-9">
         <h1 className="text-[2rem] leading-[1.08] font-bold tracking-[-0.04em] text-balance">{slide.title}</h1>
-        <div className="mt-4 max-w-[62ch] space-y-3.5 leading-normal">
-          <section>
-            <h2 className="font-semibold">Problem</h2>
-            <p>{slide.problem}</p>
-          </section>
-          <section>
-            <h2 className="font-semibold">Fix</h2>
-            <p>{slide.fix}</p>
-          </section>
-        </div>
+        <p className="my-3 font-medium">{slide.question}</p>
+        {presenting ? tradeOff : explanation}
+        <span className="sr-only" role="status">{announcement}</span>
       </div>
 
       <section aria-label="Demo" className="flex min-w-0 px-5 sm:px-7 lg:pr-10 lg:pl-1">
@@ -59,15 +82,15 @@ export function SlideView({ slide }: { slide: SlideDef }) {
           <div className="h-[300px] shrink-0">
             {blocked ? (
               <p className="grid h-full place-content-center px-10 text-center text-sm text-muted-foreground">
-                {capability === 'checking' ? 'Checking for WebGPU…' : MISSING_REASON[slide.requires!]}
+                Select Unoptimised to run the baseline.
               </p>
             ) : (
               <ScenarioRegistry value={register}>
-                <Stage variant={variant} params={params} running={running !== null} />
+                <Stage variant={variant} params={params} running={running !== null} clearError={clearError} />
               </ScenarioRegistry>
             )}
           </div>
-          <FrameMonitor />
+          <FrameMonitor running={running !== null} />
         </div>
       </section>
 
@@ -106,34 +129,52 @@ export function SlideView({ slide }: { slide: SlideDef }) {
             </Select>
           ))}
 
-          <div className="flex gap-6 sm:ml-auto">
+          <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
             <Key label={<Play />} disabled={running !== null || blocked} onClick={() => run([variant])}>
               Run
             </Key>
-            <Key start label="C" aria-keyshortcuts="c" disabled={running !== null} onClick={compare} className="font-semibold">
+            <Key start label="C" aria-keyshortcuts="c" disabled={running !== null || afterMissing} onClick={() => compare()} className="font-semibold">
               {/* The label keeps its width, so the keys stay in place. The lit key shows which version is running. */}
               <span className="grid text-left *:[grid-area:1/1]">
                 <span className={cn(running && 'invisible')}>Compare both</span>
                 {running && <span>Running…</span>}
               </span>
             </Key>
+            <Button
+              variant="outline" size="sm" disabled={running !== null || afterMissing}
+              aria-label="Compare three times in alternating order" title="Compare three times in alternating order"
+              onClick={() => compare(3)}
+            >3×</Button>
           </div>
         </div>
+        {afterMissing && (
+          <p role="status" className="px-4 text-sm sm:px-6 lg:col-span-2 lg:px-9">
+            {capability === 'checking' ? 'Checking for WebGPU…' : MISSING_REASON[slide.requires!]}
+          </p>
+        )}
       </section>
 
       {/* First in reading order after the keys that fill it, on the right on wide screens. */}
-      <div className="min-w-0 px-5 sm:px-7 lg:order-1 lg:pr-10 lg:pl-1">
-        <ResultsPanel slide={slide} params={params} />
+      <div className={cn('min-w-0 px-5 sm:px-7', presenting ? 'lg:col-span-2 lg:px-10' : 'lg:order-1 lg:pr-10 lg:pl-1')}>
+        <ResultsPanel slide={slide} params={params} presenting={presenting} />
       </div>
 
-      <div className="min-w-0 space-y-5 px-4 sm:px-6 lg:pr-0 lg:pl-9">
-        <CodeBlock {...slide.variants[variant]} />
-        <section className="max-w-[62ch] text-sm leading-relaxed text-muted-foreground">
-          <h2 className="font-semibold text-foreground">Trade-off</h2>
-          <p>{slide.caveat}</p>
-        </section>
-        <AgentPrompt agent={slide.agent} />
-      </div>
+      {presenting ? (
+        <details className="min-w-0 px-5 sm:px-7 lg:col-span-2 lg:px-10">
+          <summary className="cursor-pointer font-medium">Explanation, code and agent prompt</summary>
+          <div className="mt-4 grid gap-5 lg:grid-cols-2">
+            {explanation}
+            <CodeBlock {...slide.variants[variant]} />
+            <AgentPrompt agent={slide.agent} />
+          </div>
+        </details>
+      ) : (
+        <div className="min-w-0 space-y-5 px-4 sm:px-6 lg:pr-0 lg:pl-9">
+          <CodeBlock {...slide.variants[variant]} />
+          {tradeOff}
+          <AgentPrompt agent={slide.agent} />
+        </div>
+      )}
     </article>
   )
 }

@@ -113,7 +113,7 @@ describe('describeChange', () => {
   it('phrases ratios in the right direction', () => {
     expect(describeChange(500, 10)).toBe('50× lower')
     expect(describeChange(10, 60)).toBe('6.0× higher')
-    expect(describeChange(100, 104)).toBe('About the same')
+    expect(describeChange(100, 104)).toBe('4% higher')
     expect(describeChange(0, 5)).toBeNull()
   })
   it('shortens very large counts', () => {
@@ -123,11 +123,18 @@ describe('describeChange', () => {
 })
 
 describe('orders', () => {
+  it('keeps the first matching customer and leaves missing IDs unmatched', () => {
+    const { customers: [first], orders } = createShop(1)
+    const customers = [first, { ...first, name: 'Duplicate' }]
+    const rows = [...orders, { ...orders[0], customerId: 'missing' }]
+    expect(joinWithMap(rows, customers)).toEqual(joinWithFind(rows, customers))
+    expect(joinWithMap(rows, customers).map((row) => row.customer)).toEqual([first, undefined])
+  })
   it('joins the same rows with a Map as with find()', () => {
     const { orders, customers } = createShop(300)
     const rows = joinWithMap(orders, customers)
     expect(rows).toEqual(joinWithFind(orders, customers))
-    for (const row of rows) expect(row.customer.id).toBe(row.customerId)
+    for (const row of rows) expect(row.customer?.id).toBe(row.customerId)
   })
 })
 
@@ -274,7 +281,10 @@ describe('running totals', () => {
   })
   it('start from sales in order, over the whole year', () => {
     expect(sales.every((sale, i) => i === 0 || sale.time >= sales[i - 1].time)).toBe(true)
-    expect(revenuePerWeek(sales).every((revenue) => revenue > 0)).toBe(true)
+    const weeks = revenuePerWeek(sales)
+    expect(weeks.every((revenue) => revenue > 0)).toBe(true)
+    expect(weeks.at(-1)).toBe(sumByFilter(sales, DAYS - 1, DAYS).revenue)
+    expect(weeks.reduce((sum, amount) => sum + amount, 0)).toBe(sumByFilter(sales, 0, DAYS).revenue)
   })
 })
 

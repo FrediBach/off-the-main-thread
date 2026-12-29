@@ -32,7 +32,7 @@ function Stage() {
       ctx.span('Worker', reply.start, reply.end, 'read, parse and sum')
       summary = reply.value
     }
-    ctx.end()
+    await ctx.end()
     setState({ status: 'Imported', size: blob.size, summary })
   })
 
@@ -46,26 +46,28 @@ function Stage() {
         </span>
       </div>
       {state.summary ? (
-        <table className="mt-3 w-full">
-          <thead className="text-left text-muted-foreground">
-            <tr>
-              <th className="w-20 pb-1 font-normal">Country</th>
-              <th className="pb-1 font-normal">Revenue</th>
-              <th className="w-32 pb-1 text-right font-normal">CHF</th>
-              <th className="w-24 pb-1 text-right font-normal">Orders</th>
-            </tr>
-          </thead>
-          <tbody>
-            {state.summary.countries.map((country) => (
-              <tr key={country.country}>
-                <td className="py-[3px]">{country.country}</td>
-                <td><div className="h-2.5 rounded-r-[4px] bg-ring" style={{ width: `${(country.revenue / top) * 100}%` }} /></td>
-                <td className="text-right">{formatNumber(Math.round(country.revenue))}</td>
-                <td className="text-right">{formatNumber(country.orders)}</td>
+        <div className="mt-3 min-h-0 overflow-auto">
+          <table className="w-full min-w-max">
+            <thead className="text-left text-muted-foreground">
+              <tr>
+                <th className="w-20 pb-1 font-normal">Country</th>
+                <th className="pb-1 font-normal">Revenue</th>
+                <th className="w-32 pb-1 text-right font-normal">CHF</th>
+                <th className="w-24 pb-1 text-right font-normal">Orders</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {state.summary.countries.map((country) => (
+                <tr key={country.country}>
+                  <td className="py-[3px]">{country.country}</td>
+                  <td><div className="h-2.5 rounded-r-[4px] bg-ring" style={{ width: `${(country.revenue / top) * 100}%` }} /></td>
+                  <td className="text-right">{formatNumber(Math.round(country.revenue))}</td>
+                  <td className="text-right">{formatNumber(country.orders)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <p className="m-auto max-w-[44ch] text-center text-muted-foreground">
           Run an import and watch the frame strip below. Try to select some text while it runs.
@@ -79,12 +81,13 @@ export const csvSlide: SlideDef = {
   id: 'csv-import',
   chapter: 'Web Workers',
   title: 'A CSV import locks up the tab',
+  question: 'Can you select text during the import? Watch the longest frame and the time to finish.',
   problem: 'Someone uploads a year of orders. Your code parses the file, checks each row and sums the revenue. That is pure computation, and while it runs on the main thread nothing else in the tab responds.',
   fix: 'Hand the File to a worker and do everything there. A File or Blob is only a reference, so sending it costs almost nothing. The worker reads and parses it, then posts back a small summary.',
-  caveat: 'The import does not get faster, it just stops being in the way. Send back the result you need to show, not every parsed row, or copying the rows will freeze the page instead.',
+  caveat: 'A worker can keep the page responsive even when the import takes just as long. Starting the worker takes time and is excluded here. Send back the result you need to show, not every parsed row, or copying the rows will freeze the page instead.',
   agent: {
     title: 'Move computation to a worker',
-    prompt: 'If parsing, checking or summing up data blocks the main thread for more than 50 ms, move the whole step into a module worker. Send the `File` or `Blob` itself and read it there. Post back only the result the page shows, never all parsed rows. Handle worker errors, and keep the computation in its own module so it can be tested without a worker. Do not call the result faster: it only stops blocking the page.',
+    prompt: 'If parsing, checking or summing up data blocks the main thread for more than 50 ms, move the whole step into a module worker. Send the `File` or `Blob` itself and read it there. Post back only the result the page shows, never all parsed rows. Handle worker errors, and keep the computation in its own module so it can be tested without a worker. Report the observed changes in responsiveness and completion time separately. Include a cold start.',
   },
   variants: {
     before: {
@@ -124,7 +127,7 @@ self.onmessage = async (event) => {
   }],
   metrics: [
     { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-    { key: 'blocked', label: 'Time over 50 ms', unit: 'ms', better: 'lower' },
+    { key: 'blocked', label: 'Excess frame time over 50 ms', unit: 'ms', better: 'lower' },
     { key: 'total', label: 'Time to finish', unit: 'ms', better: 'lower' },
   ],
   Stage,

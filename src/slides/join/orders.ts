@@ -13,7 +13,7 @@ export interface Order {
 }
 
 export interface OrderRow extends Order {
-  customer: Customer
+  customer: Customer | undefined
 }
 
 const FIRST = ['Anna', 'Marco', 'Elena', 'Jonas', 'Sophie', 'Luca', 'Miriam', 'Peter']
@@ -37,9 +37,12 @@ export function createShop(size: number): { customers: Customer[]; orders: Order
 }
 
 export const joinWithFind = (orders: Order[], customers: Customer[]): OrderRow[] =>
-  orders.map((order) => ({ ...order, customer: customers.find((customer) => customer.id === order.customerId)! }))
+  orders.map((order) => ({ ...order, customer: customers.find((customer) => customer.id === order.customerId) }))
 
 export function joinWithMap(orders: Order[], customers: Customer[]): OrderRow[] {
-  const byId = new Map(customers.map((customer) => [customer.id, customer]))
-  return orders.map((order) => ({ ...order, customer: byId.get(order.customerId)! }))
+  const byId = new Map<string, Customer>()
+  for (const customer of customers) {
+    if (!byId.has(customer.id)) byId.set(customer.id, customer)
+  }
+  return orders.map((order) => ({ ...order, customer: byId.get(order.customerId) }))
 }

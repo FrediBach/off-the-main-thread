@@ -98,6 +98,7 @@ export const blurSlide: SlideDef = {
   id: 'photo-filter',
   chapter: 'WebAssembly',
   title: 'The blur slider lags behind the pointer',
+  question: 'Does the blur finish within one frame?',
   problem: 'An image editor blurs the photo while the user drags a slider. Each step multiplies and adds hundreds of millions of numbers. JavaScript works through the red, green, blue and alpha of each pixel one after the other.',
   fix: 'Move the inner loops to WebAssembly and use SIMD instructions, which process four numbers at a time. One pixel fits exactly into one SIMD register. The source here is AssemblyScript, a TypeScript dialect, but Rust or C++ work the same way.',
   caveat: 'Without SIMD, WebAssembly is often no faster than well-written JavaScript. It pays off for long loops over numbers in its own memory, not for strings, objects or many short calls. To keep the page smooth as well, run it in a worker.',

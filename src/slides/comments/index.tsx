@@ -49,7 +49,7 @@ function Stage({ variant, params, running }: StageProps) {
       ctx.span('Main', step.start, step.end, 'scrolling')
       work.push(step.end - step.start)
     }
-    ctx.end()
+    await ctx.end()
     setTook(end - start)
     return { opened: end - start, scrolling: median(work) }
   })
@@ -81,6 +81,7 @@ export const commentsSlide: SlideDef = {
   id: 'content-visibility',
   chapter: 'Modern CSS',
   title: 'The script that hides off-screen content is the slow part',
+  question: 'How soon can you read the first comment?',
   problem: 'A discussion with thousands of comments opens slowly, so a script hides whatever is off screen. But comments differ in length, so the script has to lay out all of them first to reserve the right space. That is the very work it was meant to avoid.',
   fix: 'Set content-visibility: auto on blocks of 20 comments. The browser skips layout and paint for blocks that are not near the screen, and catches up as they scroll into view. contain-intrinsic-size gives it a rough height until it knows the real one.',
   caveat: 'Do not set it on every single comment: with 5,000 of them, each scroll step took about 11 ms instead of 0.4 ms in our test. All nodes still exist, so extremely long lists need the approach from “A long table”. The scrollbar can shift while heights are estimates. In return, find in page still finds every comment, which the script’s hidden ones prevent.',

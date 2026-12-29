@@ -75,7 +75,7 @@ function Stage({ params }: StageProps) {
       }))
     }
     await nextPaint()
-    ctx.end()
+    await ctx.end()
     const pixels = ctx.variant === 'before' ? width * height : PREVIEW_WIDTH * PREVIEW_HEIGHT
     return { decoded: (pixels * 4 * PHOTOS) / 1e6 }
   })
@@ -102,12 +102,13 @@ export const decodeSlide: SlideDef = {
   id: 'image-decoding',
   chapter: 'Web Workers',
   title: 'The page hangs while photo previews appear',
+  question: 'Can the page respond while the previews appear?',
   problem: 'An upload form draws a preview of each photo on a canvas. The files are loaded in the background, but a loaded JPEG is still compressed. The browser unpacks it when drawImage() needs the pixels, on the main thread and at full size, for a preview as big as a stamp.',
   fix: 'Give the file to a worker. It unpacks the photo with ImageDecoder and draws it small on a canvas of its own. The finished bitmap moves to the page without a copy, and drawing it there takes next to no time.',
-  caveat: 'If you only want to show pictures, you need no canvas: use an img element with decoding="async", loading="lazy" and files of the right size. Safari may lack ImageDecoder, so fall back to createImageBitmap(). Do not use that everywhere: Firefox runs it on the main thread even from a worker, which made this demo slower. Decode a few photos at a time, as each needs its full size in memory for a moment. The amount of image data here is calculated from the dimensions, not measured.',
+  caveat: 'If you only want to show pictures, you need no canvas: use an img element with decoding="async" and files of the right size. Use loading="lazy" only for offscreen images. Safari may lack ImageDecoder, so fall back to createImageBitmap(). Do not use that everywhere: Firefox runs it on the main thread even from a worker, which made this demo slower. Decode a few photos at a time, as each needs its full size in memory for a moment. The amount of image data here is calculated from the dimensions, not measured.',
   agent: {
     title: 'Decode images off the main thread',
-    prompt: 'If code draws photos to a canvas or reads their pixels, check whether they are decoded on the main thread. In a trace this shows up as “Image decode” next to `drawImage`. Pass the `File` or `Blob` to a worker, decode it with `ImageDecoder`, draw it at the target size on an `OffscreenCanvas` and transfer the bitmap back. Where `ImageDecoder` is missing, use `createImageBitmap` with `resizeWidth` and `resizeHeight`. Do not use that everywhere, because Firefox decodes for it on the main thread even in a worker. Keep the aspect ratio, test with a rotated phone photo, limit how many are decoded at once, and call `close()` on every frame, decoder and bitmap. If the page only displays images, remove the canvas and use `img` with `srcset`, `loading="lazy"` and `decoding="async"`.',
+    prompt: 'If code draws photos to a canvas or reads their pixels, check whether they are decoded on the main thread. In a trace this shows up as “Image decode” next to `drawImage`. Pass the `File` or `Blob` to a worker, decode it with `ImageDecoder`, draw it at the target size on an `OffscreenCanvas` and transfer the bitmap back. Where `ImageDecoder` is missing, use `createImageBitmap` with `resizeWidth` and `resizeHeight`. Do not use that everywhere, because Firefox decodes for it on the main thread even in a worker. Keep the aspect ratio, test with a rotated phone photo, limit how many are decoded at once, and call `close()` on every frame, decoder and bitmap. If the page only displays images, remove the canvas and use `img` with `srcset` and `decoding="async"`. Use `loading="lazy"` only for offscreen images. Load the largest visible image eagerly.',
   },
   variants: {
     before: {
@@ -155,7 +156,7 @@ worker.onmessage = ({ data: { id, bitmap } }) => {
   }],
   metrics: [
     { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-    { key: 'blocked', label: 'Time over 50 ms', unit: 'ms', better: 'lower' },
+    { key: 'blocked', label: 'Excess frame time over 50 ms', unit: 'ms', better: 'lower' },
     { key: 'total', label: 'Time to all previews', unit: 'ms', better: 'lower' },
     { key: 'decoded', label: 'Image data to draw from', unit: 'MB', better: 'lower' },
   ],

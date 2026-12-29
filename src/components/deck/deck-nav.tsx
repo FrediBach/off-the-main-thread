@@ -1,9 +1,9 @@
-import { ChevronLeft, ChevronRight, Moon, Sun } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Moon, Presentation, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { toggleTheme, useIsDark } from '@/lib/theme'
 import { cn } from '@/lib/utils'
-import { pages } from '@/slides'
+import { pages, slides } from '@/slides'
 import { Logo } from './logo'
 import { SEGMENTS, gains, litSegments } from '@/slides/gains'
 
@@ -13,17 +13,19 @@ interface Props {
   /** -1 is the cover. */
   index: number
   go(index: number): void
+  presenting: boolean
+  togglePresentation(): void
 }
 
 /** The deck as a row of level meters: a group per technology, a meter per slide. The more segments are lit, the bigger the improvement. */
-export function DeckNav({ index, go }: Props) {
+export function DeckNav({ index, go, presenting, togglePresentation }: Props) {
   const dark = useIsDark()
   return (
     <header className="sticky top-0 z-20 masthead rounded-t-[9px] px-4 sm:px-6 lg:px-9">
       <div className="flex items-center gap-6 border-b py-2.5">
         <a href="#/" aria-label="Off the main thread" className="flex shrink-0 items-center gap-2.5 text-xl leading-none font-bold tracking-[-0.055em]">
           <Logo className="h-5.5" />
-          <span className="lg:hidden xl:inline">Off the main thread</span>
+          <span className="hidden sm:inline lg:hidden xl:inline">Off the main thread</span>
         </a>
         <nav aria-label="Slides" className="hidden min-w-0 flex-1 gap-4 border-l pl-6 lg:flex">
           {chapters.map((chapter) => (
@@ -40,6 +42,15 @@ export function DeckNav({ index, go }: Props) {
           <Button variant="outline" size="icon" aria-label="Next slide" disabled={index === pages.length - 1} onClick={() => go(index + 1)}>
             <ChevronRight />
           </Button>
+          {slides[index] && (
+            <Button
+              variant={presenting ? 'secondary' : 'ghost'} size="icon"
+              aria-pressed={presenting} aria-label="Presentation view" title="Presentation view"
+              onClick={togglePresentation}
+            >
+              <Presentation />
+            </Button>
+          )}
           <Button variant="ghost" size="icon" aria-label={dark ? 'Use light theme' : 'Use dark theme'} onClick={toggleTheme}>
             {dark ? <Sun /> : <Moon />}
           </Button>
@@ -64,7 +75,7 @@ function ChapterTrack({ chapter, index }: { chapter: string; index: number }) {
                 render={
                   <a
                     href={`#/${page.id}`}
-                    aria-label={gain ? `${page.title}. ${gain.metric}: ${gain.summary}` : page.title}
+                    aria-label={gain ? `${page.title}. Reference run. ${gain.metric}, ${gain.summary}. ${gain.settings}` : page.title}
                     aria-current={i === index ? 'page' : undefined}
                     className="group flex-1 pr-0.75 last:pr-0"
                   />
@@ -77,7 +88,8 @@ function ChapterTrack({ chapter, index }: { chapter: string; index: number }) {
                   <div className="font-semibold">{page.title}</div>
                   {gain && (
                     <div className="mt-0.5">
-                      {gain.metric}: {gain.summary}
+                      Reference run · {gain.metric} · {gain.summary}
+                      <div>{gain.settings}</div>
                       <div className="opacity-75">{gain.detail}</div>
                     </div>
                   )}

@@ -2,6 +2,10 @@ import type { Chapter, SlideDef } from './bench/types'
 
 export const SKILL_NAME = 'web-performance'
 
+export const SHARED_INSTRUCTION = 'Confirm this is the bottleneck. Preserve behaviour. Compare the same input before and after, and report any cost or missing measurement.'
+
+export const standalonePrompt = (prompt: string) => `${SHARED_INSTRUCTION} ${prompt}`
+
 const INTRO = `---
 name: ${SKILL_NAME}
 description: Finds and fixes performance problems in web front ends. Use when a page freezes, stutters, scrolls or types with a delay, opens slowly or misses frames, and when writing or reviewing code that handles large lists, heavy computation, streamed data, autosave, React state, range filters, slow first uses, animations, images, canvas drawing, web workers, WebAssembly or WebGPU.
@@ -9,16 +13,28 @@ description: Finds and fixes performance problems in web front ends. Use when a 
 
 # Web performance
 
-The main thread handles input, layout, painting and most JavaScript. A task over 50 ms delays all of it. Do less work first, and move work elsewhere only if that is not enough.
+## Choose the user-visible metric first
 
-## How to work
+- For delayed typing, measure input to paint and the last key to the final correct result.
+- For imports, measure responsiveness during the job and time to completion separately.
+- For slow opening, inspect the request waterfall and rendering trace before choosing a technique.
+- Record frame gaps and long tasks separately. Excess frame time over 50 ms sums the portion of each animation callback gap above 50 ms. Two 70 ms gaps contribute 40 ms. A long task measures uninterrupted main-thread work. A frame gap can include multiple tasks and waiting.
 
-1. **Measure first.** Reproduce the problem in a production build with realistic amounts of data, and record a performance trace. Note the longest frame, the time over 50 ms and the total time. If you cannot run a browser, ask for a trace, and mark every conclusion from reading code as a guess.
-2. **Name the cause.** Say which work is slow and where it runs: script, layout, paint, messages between threads, or drawing. Do not change code before you can point to it.
-3. **Choose the simplest fix that is enough.** Go through the chapters below in order, because later ones tend to cost more code and upkeep. Apply only the rules that match the cause you found. Ask before you add a dependency, a build step or a response header.
-4. **Change one thing at a time.** Keep results and behaviour the same, including keyboard use, screen readers and reduced motion. Test the new version against the old one on the same input.
-5. **Measure again.** Use the same data, device and build, and compare the median of several runs. Undo the change if the gain is within the noise.
-6. **Report honestly.** Give the numbers before and after, what got worse, and what you could not measure. A page that no longer freezes is not the same as a job that finishes sooner.
+## Review only
+
+Leave files unchanged. Cite the location and observable code behaviour. Without a trace, label timing hypotheses as unmeasured and propose a reproduction with realistic data, the action to take and the metric to capture. Describe possible fixes conditionally.
+
+## Implementation
+
+${SHARED_INSTRUCTION}
+
+1. Reproduce the problem in a production build. Record a trace and locate the cost in script, layout, paint, messaging or drawing. Flag missing measurements and avoid speculative rewrites.
+2. Do less work first. Apply only rules that match the cause, starting with the simplest. Treat sizes such as 100 KB and 10,000 marks as starting points to test on target devices. Ask before adding a dependency, build step or response header.
+3. Change one thing at a time. Check results, keyboard use, screen readers and reduced motion. Repeat comparisons on the same device and build, alternate order, and report medians and ranges. Include setup costs or state exclusions. If gains are lost in the noise, undo only your own experiment and preserve other edits.
+
+Example report from the CSV demo with 500,000 rows
+
+> Moving parsing to a worker reduced the median longest frame from 246 to 18 ms over five runs per version. Completion times overlapped. Worker startup was excluded, so the first import still needs a cold-start check.
 `
 
 /** When to turn to a chapter. Shown above its rules in the skill. */

@@ -58,18 +58,18 @@ function Stage({ variant, params }: StageProps) {
 
   const copies = variant === 'before'
   return (
-    <div className="flex h-full flex-col justify-between px-4 py-4 text-sm">
-      <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-3">
+    <div className="flex h-full flex-col justify-between gap-3 overflow-auto px-3 py-3 text-xs sm:px-4 sm:text-sm">
+      <div className="grid grid-cols-3 items-stretch gap-1 sm:grid-cols-[1fr_auto_1fr] sm:gap-3">
         <ThreadBox name="Main thread" holds={copies || !away} megabytes={megabytes} />
         <div className="grid place-content-center text-center text-muted-foreground">
           <span>{copies ? 'copies the pixels' : 'moves ownership'}</span>
-          <svg viewBox="0 0 120 10" className="mx-auto mt-1 w-28" aria-hidden>
+          <svg viewBox="0 0 120 10" className="mx-auto mt-1 w-full sm:w-28" aria-hidden>
             <path d="M0 5H112M106 1l7 4-7 4" fill="none" stroke="currentColor" strokeWidth="1.5" />
           </svg>
         </div>
         <ThreadBox name="Worker" holds={copies || away} megabytes={megabytes} />
       </div>
-      <table className="w-full">
+      <table className="w-full min-w-max [&_td]:pl-2">
         <thead className="text-muted-foreground">
           <tr>
             <th className="pb-1 text-left font-normal">Round trip</th>
@@ -93,7 +93,7 @@ function Stage({ variant, params }: StageProps) {
 
 function ThreadBox({ name, holds, megabytes }: { name: string; holds: boolean; megabytes: number }) {
   return (
-    <div className="rounded-md border px-3 py-3">
+    <div className="rounded-md border p-1 sm:p-3">
       <div className="font-medium">{name}</div>
       <div className={`mt-2 grid h-12 place-content-center rounded-sm ${holds ? 'bg-heat-low text-foreground' : 'border border-dashed text-muted-foreground'}`}>
         {holds ? `${formatNumber(megabytes)} MB of pixels` : 'nothing here'}
@@ -106,12 +106,13 @@ export const transferSlide: SlideDef = {
   id: 'transferables',
   chapter: 'Web Workers',
   title: 'Sending a photo to a worker is the slow part',
+  question: 'How much time does the main thread spend sending pixels?',
   problem: 'A photo editor moved its filters into a worker and still stutters. By default postMessage copies its data. One 24 megapixel photo is 96\u00a0MB of raw pixels, copied once on the way there and again on the way back, and the main thread does its share both times.',
   fix: 'List the buffer as transferable. The browser hands over ownership of the memory instead of copying it, which takes about as long for one gigabyte as for one kilobyte.',
   caveat: 'After a transfer, the sender’s buffer is empty: its length is 0. If you still need the pixels, have the worker transfer them back, as this demo does. ArrayBuffer, ImageBitmap and OffscreenCanvas can be transferred, plain objects cannot.',
   agent: {
     title: 'Transfer large buffers',
-    prompt: 'Check every `postMessage` call that sends an `ArrayBuffer`, a typed array or an `ImageBitmap`, in both directions. List large ones in the transfer argument, so that they are moved instead of copied. The sender’s buffer is empty afterwards: make sure nothing reads it, and have the worker transfer it back if the page still needs it. Take care with a typed array that views part of a larger buffer, because the whole buffer is transferred.',
+    prompt: 'Check every `postMessage` call that sends an `ArrayBuffer`, a typed array or an `ImageBitmap`, in both directions. Transfer large ArrayBuffers or ImageBitmaps directly. For a typed array, send the view in the message and transfer its backing `ArrayBuffer` with `worker.postMessage({ pixels }, [pixels.buffer])`. If other views still need the buffer, copy the required range into an owned buffer first. The sender’s buffer is empty afterwards: make sure nothing reads it, and have the worker transfer it back if the page still needs it. Take care with a typed array that views part of a larger buffer, because the whole buffer is transferred.',
   },
   variants: {
     before: {

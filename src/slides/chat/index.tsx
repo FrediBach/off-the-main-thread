@@ -132,7 +132,7 @@ function Stage({ variant, params }: StageProps) {
       }
       await frame
       await nextPaint()
-      ctx.end()
+      await ctx.end()
     } finally {
       onRendered.current = () => {}
     }
@@ -161,6 +161,7 @@ export const chatSlide: SlideDef = {
   id: 'streaming-answer',
   chapter: 'Main thread',
   title: 'A chat answer gets slower the longer it gets',
+  question: 'How much text gets parsed again as the answer grows?',
   problem: 'An assistant streams its answer as Markdown. With each token, the app parses the whole text so far, highlights every code block and renders all of it again. The longer the answer, the more each new word costs, so the total grows with the square of its length.',
   fix: 'Collect the tokens and update once per frame. Cut the text into blocks: a paragraph or code block that is finished will not change, so keep it. Only the last, still open block is parsed and rendered again.',
   caveat: 'Some Markdown reaches back: a link definition or footnote at the end can change a paragraph further up. If you support those, parse the whole answer once more when it is complete. For short answers, updating once per frame is enough.',

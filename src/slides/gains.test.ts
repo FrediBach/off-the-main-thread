@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { slides } from '@/slides'
-import { SEGMENTS, gainOf, gains, litSegments } from './gains'
+import { SEGMENTS, gainOf, litSegments } from './gains'
 import { measured } from './measured'
 
 describe('gains in the navigation', () => {
@@ -8,11 +8,16 @@ describe('gains in the navigation', () => {
     expect(Object.keys(measured).sort()).toEqual(slides.map((slide) => slide.id).sort())
     for (const slide of slides) expect(measured[slide.id].metric, slide.id).toBe(slide.metrics[0].key)
   })
-  it('are above 1 for every slide that can be measured', () => {
-    for (const slide of slides) {
-      const ratio = gains[slide.id]!.ratio
-      if (ratio !== null) expect(ratio, slide.id).toBeGreaterThan(1)
-    }
+  it.each([
+    ['improvement', 10, 2],
+    ['parity', 100, 0],
+    ['regression', 200, 0],
+  ] as const)('shows the correct segments for %s', (_, after, segments) => {
+    const gain = gainOf(slides[0], { before: 100, after })
+    expect(litSegments(gain.ratio!)).toBe(segments)
+  })
+  it('distinguishes unavailable data from parity', () => {
+    expect(gainOf(slides[0], { before: 100, after: null })).toMatchObject({ ratio: null, summary: 'not measurable' })
   })
   it('respect metrics where higher is better', () => {
     const slide = slides.find((s) => s.metrics[0].better === 'higher')!

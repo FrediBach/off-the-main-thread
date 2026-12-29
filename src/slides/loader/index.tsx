@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { sleep } from '@/lib/bench/run'
 import { useScenario } from '@/lib/bench/scenario-context'
 import type { SlideDef, StageProps } from '@/lib/bench/types'
+import { usePlayback } from '@/lib/use-playback'
 import { block } from '@/lib/busy'
 import './styles.css'
 
@@ -11,12 +12,13 @@ const DURATION = 3000
 const PAUSE = 150
 
 function Stage({ variant, running }: StageProps) {
+  const { playing, toggle } = usePlayback(running)
   const barRef = useRef<HTMLDivElement>(null)
   /** Times at which the script moved the bar. */
   const moves = useRef<number[]>([])
 
   useEffect(() => {
-    if (variant === 'after') return
+    if (!playing || variant === 'after') return
     const bar = barRef.current!
     let raf = requestAnimationFrame(function move() {
       const now = performance.now()
@@ -29,7 +31,7 @@ function Stage({ variant, running }: StageProps) {
       cancelAnimationFrame(raf)
       bar.style.transform = ''
     }
-  }, [variant])
+  }, [variant, playing])
 
   useScenario(async (ctx): Promise<Record<string, number>> => {
     await ctx.begin()
@@ -41,22 +43,27 @@ function Stage({ variant, running }: StageProps) {
       block(ctx.params.blockMs)
       ctx.span('Main', blockStart, performance.now(), 'starting the app')
     }
-    ctx.end()
-    for (const time of moves.current) ctx.span('Loader', time, time + 3, 'moved by script')
+    const times = moves.current
+    moves.current = []
+    await ctx.end()
+    for (const time of times) ctx.mark('Loader', time, 'moved by script')
     if (ctx.variant === 'after') return {}
-    const gaps = moves.current.slice(1).map((time, i) => time - moves.current[i])
+    const gaps = times.slice(1).map((time, i) => time - times[i])
     return { stuck: Math.max(...gaps) }
   })
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-6 px-10 text-sm">
+    <div className="flex h-full flex-col items-center justify-center gap-3 px-3 text-sm sm:gap-6 sm:px-10">
       <p className="text-base font-semibold">Loading your workspace</p>
-      <div className={variant === 'after' ? 'loader is-css w-full max-w-md' : 'loader w-full max-w-md'} role="img" aria-label="Loading animation">
+      <div className={playing && variant === 'after' ? 'loader is-css w-full max-w-md' : 'loader w-full max-w-md'} role="img" aria-label="Loading animation">
         <div ref={barRef} />
       </div>
-      <Button variant="outline" size="sm" disabled={running} onClick={() => setTimeout(() => block(1500), 100)}>
-        Block for 1,500 ms
-      </Button>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button variant="outline" size="sm" disabled={running} onClick={toggle}>{playing ? 'Pause' : 'Play'}</Button>
+        <Button variant="outline" size="sm" disabled={running || !playing} onClick={() => setTimeout(() => block(1500), 100)}>
+          Block for 1,500 ms
+        </Button>
+      </div>
       <p className="max-w-[58ch] text-center text-muted-foreground">
         {variant === 'before'
           ? 'Each movement is a script call on the main thread.'
@@ -70,12 +77,13 @@ export const loaderSlide: SlideDef = {
   id: 'loading-animation',
   chapter: 'Modern CSS',
   title: 'The loading animation freezes while the app is loading',
+  question: 'Which bar keeps moving while the app starts?',
   problem: 'An app shows a moving bar while it starts. The bar is moved by a script, and starting up is exactly when the main thread is busiest. The bar gets stuck, and people think the app has crashed.',
   fix: 'Describe the movement with @keyframes and animate only transform or opacity. The browser hands such an animation to its compositor thread, which keeps it going however busy the page is.',
   caveat: 'Animating left, width or height in CSS does not help: those need layout on the main thread and freeze as well. Startup is not any faster either, it only looks alive. We filmed this slide during a 1.5 s block: the script’s bar stood still, the CSS bar showed 87 different pictures.',
   agent: {
     title: 'Animate on the compositor',
-    prompt: 'Write loading indicators and other endless animations as CSS `@keyframes`, not with `requestAnimationFrame`. Animate only `transform` and `opacity`, and replace animated `left`, `top`, `width` or `height` with transforms. Respect `prefers-reduced-motion`. To verify, block the main thread for a second: the animation has to keep moving. This does not shorten the wait, so also report what keeps the main thread busy.',
+    prompt: 'Write loading indicators and other endless animations as CSS `@keyframes`, not with `requestAnimationFrame`. Animate only `transform` and `opacity`, and replace animated `left`, `top`, `width` or `height` with transforms. Respect `prefers-reduced-motion`. With playback enabled, block the main thread for a second and check whether the animation keeps moving. Report startup time separately and identify what keeps the main thread busy.',
   },
   variants: {
     before: {
