@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useEffect, useRef, useState } from 'react'
 import { nextPaint } from '@/lib/bench/frames'
 import { useScenario } from '@/lib/bench/scenario-context'
@@ -82,17 +83,11 @@ function Stage({ variant, params }: StageProps) {
 }
 
 export const boundarySlide: SlideDef = {
-  id: 'wasm-boundary',
-  chapter: 'WebAssembly',
-  title: 'Moving a check to WebAssembly did not make it faster',
+  ...meta,
   question: 'How much does copying strings cost compared with checking them?',
   problem: 'A product import verifies the check digit of each barcode. The function was moved to WebAssembly, but the import is no quicker than with plain JavaScript, and in Chrome it is clearly slower. WebAssembly cannot read JavaScript strings, so each barcode is first encoded into its memory. For a check this short, that costs more than the check.',
   fix: 'Move the data across once. The barcodes come from a file, which is bytes already. Copy those bytes into WebAssembly memory in one go and let a single call loop over them. No strings are created at all.',
   caveat: 'The calls themselves are cheap; creating and copying the strings is what costs. If each item needs a lot of work, calling once per item is fine. Strings that already exist in JavaScript have to be encoded either way, which shrinks the gain.',
-  agent: {
-    title: 'Cross into WebAssembly once',
-    prompt: 'If a WebAssembly port is no faster, check how the data gets in and out before you tune the function itself. Look for strings that are encoded, or small copies that are made, for each item. Copy the original bytes across once and let a single call loop over all items. If the data exists only as JavaScript strings, include the encoding in your measurements. If the work per item is tiny as well, plain JavaScript is probably the better choice.',
-  },
   variants: {
     before: {
       label: 'one barcode at a time',
@@ -122,14 +117,5 @@ for (let i = 0; i < count; i++) {
 }`,
     },
   },
-  params: [{
-    id: 'codes', label: 'File size', initial: 1000000,
-    options: [200000, 1000000, 2000000].map((value) => ({ value, label: `${formatNumber(value)} barcodes` })),
-  }],
-  metrics: [
-    { key: 'check', label: 'Time to check', unit: 'ms', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-    { key: 'copies', label: 'Copies into WASM', unit: '', better: 'lower' },
-  ],
   Stage,
 }

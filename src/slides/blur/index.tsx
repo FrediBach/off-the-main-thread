@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useEffect, useRef, useState } from 'react'
 import { median, nextPaint } from '@/lib/bench/frames'
 import { useScenario } from '@/lib/bench/scenario-context'
@@ -95,17 +96,11 @@ function Stage({ variant, params, running }: StageProps) {
 }
 
 export const blurSlide: SlideDef = {
-  id: 'photo-filter',
-  chapter: 'WebAssembly',
-  title: 'The blur slider lags behind the pointer',
+  ...meta,
   question: 'Does the blur finish within one frame?',
   problem: 'An image editor blurs the photo while the user drags a slider. Each step multiplies and adds hundreds of millions of numbers. JavaScript works through the red, green, blue and alpha of each pixel one after the other.',
   fix: 'Move the inner loops to WebAssembly and use SIMD instructions, which process four numbers at a time. One pixel fits exactly into one SIMD register. The source here is AssemblyScript, a TypeScript dialect, but Rust or C++ work the same way.',
   caveat: 'Without SIMD, WebAssembly is often no faster than well-written JavaScript. It pays off for long loops over numbers in its own memory, not for strings, objects or many short calls. To keep the page smooth as well, run it in a worker.',
-  agent: {
-    title: 'Use SIMD for long numeric loops',
-    prompt: 'Consider WebAssembly with SIMD for hot loops over large numeric arrays, such as image or audio processing. First give the JavaScript version typed arrays and a loop without allocations, and measure that. Without SIMD, do not expect WebAssembly to win. Keep the JavaScript version as a reference and test that both agree within a small tolerance. If one call takes longer than a frame, run it in a worker.',
-  },
   variants: {
     before: {
       label: 'JavaScript loops',
@@ -139,14 +134,5 @@ for (let x = 0; x < width; x++) {
 }`,
     },
   },
-  params: [{
-    id: 'width', label: 'Photo size', initial: 1400,
-    options: [{ value: 1000, label: '1000 × 500 px' }, { value: 1400, label: '1400 × 700 px' }, { value: 2000, label: '2000 × 1000 px' }],
-  }],
-  metrics: [
-    { key: 'blur', label: 'Median time per step', unit: 'ms', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-    { key: 'total', label: 'Whole drag', unit: 'ms', better: 'lower' },
-  ],
   Stage,
 }

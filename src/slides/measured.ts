@@ -13,6 +13,8 @@ export interface Measurement {
  * Production build, Chrome 159, MacBook with M1 Pro (10 cores, 120 Hz), on battery, 28 December 2026.
  * Entries marked M3 Max use three alternating pairs in headless Chromium 159 (16 cores, 60 Hz),
  * production build, 29 December 2026. Values are rounded as in the results table.
+ * The loading and memory examples ran at 1366 × 768. Buffer bytes use exact dimensions
+ * before display rounding.
  * Measure again when a slide's workload, initial settings or first metric change.
  */
 export const measured: Record<string, Measurement> = {
@@ -23,6 +25,7 @@ export const measured: Record<string, Measurement> = {
   'long-table': { metric: 'opened', before: 896.2, after: 9.86 },
   'yielding': { metric: 'longestFrame', before: 107.3, after: 14.18 },
   'autosave': { metric: 'work', before: 18, after: 0.52, device: 'M3 Max' },
+  'instant-feedback': { metric: 'feedback', before: 162, after: 17, device: 'M3 Max' },
   'content-visibility': { metric: 'opened', before: 126.9, after: 11.79 },
   'container-queries': { metric: 'settled', before: 17.68, after: 14.17 },
   'css-variable-scope': { metric: 'work', before: 17.68, after: 0.5875 },
@@ -35,13 +38,22 @@ export const measured: Record<string, Measurement> = {
   'transferables': { metric: 'copying', before: 146.5, after: 0.26 },
   'image-decoding': { metric: 'longestFrame', before: 161.3, after: 9.17 },
   'worker-pool': { metric: 'total', before: 2745, after: 296, device: 'M3 Max', settings: 'Pool of 15' },
-  'batching': { metric: 'total', before: 258.5, after: 32.65 },
+  'batching': { metric: 'total', before: 200, after: 24, device: 'M3 Max' },
   'offscreen-canvas': { metric: 'chartFreeze', before: 205.2, after: 9.63 },
   'shared-memory': { metric: 'receiving', before: 251, after: 4, device: 'M3 Max' },
+  'backpressure': { metric: 'longestFrame', before: 39, after: 17, device: 'M3 Max' },
+  'cancel-obsolete': { metric: 'latency', before: 392, after: 225, device: 'M3 Max' },
   'running-totals': { metric: 'step', before: 32, after: 1.2 },
   'index-ahead': { metric: 'firstKey', before: 383, after: 17, device: 'M3 Max' },
   'next-photo': { metric: 'next', before: 131, after: 7.5 },
   'prepare-on-intent': { metric: 'click', before: 122, after: 5.2 },
+  'code-splitting': { metric: 'initial', before: 179, after: 0.2, device: 'M3 Max' },
+  'request-waterfall': { metric: 'total', before: 1383, after: 433, device: 'M3 Max' },
+  'hero-discovery': { metric: 'ready', before: 516, after: 17, device: 'M3 Max' },
+  'layout-stability': { metric: 'distance', before: 96, after: 0, device: 'M3 Max' },
+  'retained-history': { metric: 'retained', before: 18, after: 2, device: 'M3 Max' },
+  'reuse-buffers': { metric: 'bytes', before: 61.44, after: 1.28, device: 'M3 Max' },
+  'pause-invisible': { metric: 'draws', before: 432, after: 72, device: 'M3 Max' },
   'photo-filter': { metric: 'blur', before: 197.6, after: 27.13 },
   'semantic-search': { metric: 'search', before: 35.85, after: 4.13 },
   'wasm-boundary': { metric: 'check', before: 241.7, after: 14.98 },

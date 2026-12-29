@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { sleep } from '@/lib/bench/run'
@@ -74,17 +75,11 @@ function Stage({ variant, running }: StageProps) {
 }
 
 export const loaderSlide: SlideDef = {
-  id: 'loading-animation',
-  chapter: 'Modern CSS',
-  title: 'The loading animation freezes while the app is loading',
+  ...meta,
   question: 'Which bar keeps moving while the app starts?',
   problem: 'An app shows a moving bar while it starts. The bar is moved by a script, and starting up is exactly when the main thread is busiest. The bar gets stuck, and people think the app has crashed.',
   fix: 'Describe the movement with @keyframes and animate only transform or opacity. The browser hands such an animation to its compositor thread, which keeps it going however busy the page is.',
   caveat: 'Animating left, width or height in CSS does not help: those need layout on the main thread and freeze as well. Startup is not any faster either, it only looks alive. We filmed this slide during a 1.5 s block: the script’s bar stood still, the CSS bar showed 87 different pictures.',
-  agent: {
-    title: 'Animate on the compositor',
-    prompt: 'Write loading indicators and other endless animations as CSS `@keyframes`, not with `requestAnimationFrame`. Animate only `transform` and `opacity`, and replace animated `left`, `top`, `width` or `height` with transforms. Respect `prefers-reduced-motion`. With playback enabled, block the main thread for a second and check whether the animation keeps moving. Report startup time separately and identify what keeps the main thread busy.',
-  },
   variants: {
     before: {
       label: 'moved by a script',
@@ -112,13 +107,5 @@ requestAnimationFrame(move)`,
 }`,
     },
   },
-  params: [{
-    id: 'blockMs', label: 'How long the app is busy', initial: 500,
-    options: [100, 500, 1000].map((value) => ({ value, label: `Busy for ${value.toLocaleString('en')} ms at a time` })),
-  }],
-  metrics: [
-    { key: 'stuck', label: 'Longest time the bar is stuck', unit: 'ms', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest main thread frame', unit: 'ms', better: 'lower' },
-  ],
   Stage,
 }

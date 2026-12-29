@@ -1,8 +1,8 @@
+import { meta } from './meta'
 import { memo, useEffect, useRef } from 'react'
 import { measureFrameWork, median } from '@/lib/bench/frames'
 import { useScenario } from '@/lib/bench/scenario-context'
 import type { SlideDef, StageProps, VariantId } from '@/lib/bench/types'
-import { formatNumber } from '@/lib/format'
 import './styles.css'
 
 const STEPS = 60
@@ -76,17 +76,11 @@ function Stage({ variant, params }: StageProps) {
 }
 
 export const spotlightSlide: SlideDef = {
-  id: 'css-variable-scope',
-  chapter: 'Modern CSS',
-  title: 'A spotlight restyles the whole page on every move',
+  ...meta,
   question: 'How many elements need to respond to a pointer move?',
   problem: 'A soft light follows the pointer across a task board. A script writes the position into two CSS variables on the root element. But custom properties are inherited, so with each move the browser has to update the style of every element on the page, although only one uses the values.',
   fix: 'Set the variables on the element that uses them. The CSS stays the same, and the browser has one element to update instead of thousands.',
   caveat: 'Variables on the root element are right for values that rarely change, such as theme colours. If a container has to carry a fast-changing value, register it with @property and inherits: false, so that its children are left out. They then no longer see the value either.',
-  agent: {
-    title: 'Scope CSS variables that change often',
-    prompt: 'If a script updates a CSS custom property on every pointer move, scroll or frame, check where it is set. On `:root`, `body` or a large container, each change restyles all descendants, because custom properties are inherited. Set it on the element that uses it instead. If a container has to carry it, register it with `@property` and `inherits: false`, and confirm that no descendant reads it. Leave theme variables on `:root`. Compare the “Recalculate style” time and the number of affected elements in a trace.',
-  },
   variants: {
     before: {
       label: 'variables on the root element',
@@ -115,14 +109,5 @@ board.addEventListener('pointermove', (event) => {
 })`,
     },
   },
-  params: [{
-    id: 'elements', label: 'Size of the page', initial: 10000,
-    options: [2000, 10000, 30000].map((value) => ({ value, label: `${formatNumber(value)} elements` })),
-  }],
-  metrics: [
-    { key: 'work', label: 'Work per move', unit: 'ms', better: 'lower' },
-    { key: 'slowest', label: 'Slowest move', unit: 'ms', better: 'lower' },
-    { key: 'inheriting', label: 'Elements that get the value', unit: '', better: 'lower' },
-  ],
   Stage,
 }

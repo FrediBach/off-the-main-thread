@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/button'
@@ -131,17 +132,11 @@ function Stage({ variant, params, running }: StageProps) {
 }
 
 export const virtualSlide: SlideDef = {
-  id: 'long-table',
-  chapter: 'Main thread',
-  title: 'A long table takes ages to open',
+  ...meta,
   question: 'How many rows does the browser need to open this table?',
   problem: 'An invoice list renders every row it has. React creates a component for each, and the browser styles and lays out hundreds of thousands of elements. Seven rows fit on the screen.',
   fix: 'Give the scroll area its full height, but render only the rows in view and a few on either side. While the user scrolls, React swaps rows in and out. The cost no longer depends on the length of the list.',
   caveat: 'Find in page and printing see only the rendered rows, and screen readers need the row counts spelled out. Rows of varying height are hard to get right, so use a library such as TanStack Virtual. Often, paging or better filters serve people better than a list this long.',
-  agent: {
-    title: 'Render only visible rows',
-    prompt: 'If a list or table can grow to thousands of rows, ask whether paging or better filters would serve people better. If it has to stay long, keep the full scroll height but render only the rows in view and a few on either side. Use the virtualisation library the project already has, or suggest one such as TanStack Virtual. Set `aria-rowcount` and `aria-rowindex`, and point out that find in page and printing see only the rendered rows.',
-  },
   variants: {
     before: {
       label: 'render every row',
@@ -173,14 +168,5 @@ const to = Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + 8
 </div>`,
     },
   },
-  params: [{
-    id: 'rows', label: 'Table length', initial: 20000,
-    options: [2000, 20000, 40000].map((value) => ({ value, label: `${formatNumber(value)} rows` })),
-  }],
-  metrics: [
-    { key: 'opened', label: 'Click to table visible', unit: 'ms', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-    { key: 'elements', label: 'Elements in the page', unit: '', better: 'lower' },
-  ],
   Stage,
 }

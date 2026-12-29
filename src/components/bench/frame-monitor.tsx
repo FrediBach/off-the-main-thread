@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { watchVisibility } from '@/lib/visibility'
 import { usePlayback } from '@/lib/use-playback'
 import { LONG_FRAME } from '@/lib/bench/frames'
 import { formatNumber } from '@/lib/format'
@@ -30,7 +31,8 @@ export function FrameMonitor({ large, running = false }: { large?: boolean; runn
       size = fitCanvas(canvas)
     })
     observer.observe(canvas)
-    let raf = requestAnimationFrame(function draw() {
+    let raf = 0
+    function draw() {
       const now = performance.now()
       const duration = now - last
       last = now
@@ -55,15 +57,16 @@ export function FrameMonitor({ large, running = false }: { large?: boolean; runn
       const text = formatNumber(Math.round(worst))
       if (text !== shown && readoutRef.current) readoutRef.current.textContent = shown = text
       raf = requestAnimationFrame(draw)
-    })
-    const onVisible = () => {
-      last = performance.now()
     }
-    document.addEventListener('visibilitychange', onVisible)
+    const stop = watchVisibility(canvas, (active) => {
+      cancelAnimationFrame(raf)
+      last = performance.now()
+      if (active) raf = requestAnimationFrame(draw)
+    })
     return () => {
       cancelAnimationFrame(raf)
       observer.disconnect()
-      document.removeEventListener('visibilitychange', onVisible)
+      stop()
     }
   }, [large, playing])
 

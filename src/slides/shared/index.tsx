@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useEffect, useRef } from 'react'
 import { nextFrame } from '@/lib/bench/frames'
 import { useScenario } from '@/lib/bench/scenario-context'
@@ -112,17 +113,11 @@ function Stage() {
 }
 
 export const sharedSlide: SlideDef = {
-  id: 'shared-memory',
-  chapter: 'Web Workers',
-  title: 'A price feed floods the page with messages',
+  ...meta,
   question: 'How much work remains if the worker sends prices once per frame?',
   problem: 'A worker receives market data and posts the new quotes 250 times a second. The main thread unpacks every object in every message, although the screen can show only the latest price at the next frame. Switch delivery to Once per frame to try sending just the latest prices.',
   fix: 'Keep the prices in a SharedArrayBuffer that both threads can see. The worker overwrites them in place, and the page reads the current values once per frame. The worker stops sending a message for every price update. The page still copies a snapshot and allocates image data for each draw.',
   caveat: 'First compare with sending the latest prices just once per frame. Shared memory requires a page that is cross-origin isolated through two response headers, which can break embeds and third-party scripts. Use Atomics for shared values: each price is safe on its own, but fields that must change together need a lock or a version counter.',
-  agent: {
-    title: 'Share memory for constant updates',
-    prompt: 'Benchmark sending the latest state once per frame first. Use a `SharedArrayBuffer` only when a worker updates values far more often than the screen can show them, and sending the latest state once per frame is not enough. Write in place with `Atomics.store()` and read once per frame with `Atomics.load()`. Protect fields that must change together with a lock or a version counter. The page needs the headers `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. They can break embeds and third-party scripts, so list those and ask before you add the headers.',
-  },
   variants: {
     before: {
       label: 'post price messages',
@@ -166,18 +161,5 @@ for (const { id, price } of decode(data)) {
 }`,
     },
   },
-  params: [{
-    id: 'rate', label: 'Update rate', initial: 500000,
-    options: [100000, 500000, 1500000].map((value) => ({ value, label: `${formatNumber(value)} updates/s` })),
-  }, {
-    id: 'perFrame', label: 'Unoptimised delivery', initial: 0,
-    options: [{ value: 0, label: 'Every update' }, { value: 1, label: 'Once per frame' }],
-  }],
-  metrics: [
-    { key: 'receiving', label: 'Main thread receiving', unit: 'ms', better: 'lower' },
-    { key: 'messages', label: 'Messages in 3 s', unit: '', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-  ],
-  requires: 'shared-memory',
   Stage,
 }

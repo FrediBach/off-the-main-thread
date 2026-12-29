@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { memo, useCallback, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { measureFrameWork, median, nextPaint } from '@/lib/bench/frames'
@@ -124,17 +125,11 @@ async function measureFrame(view: HTMLElement, hasListener: boolean) {
 }
 
 export const scrollingSlide: SlideDef = {
-  id: 'scroll-effects',
-  chapter: 'Modern CSS',
-  title: 'Scroll effects lag behind the scrolling',
+  ...meta,
   question: 'Does the progress bar keep up with the photos?',
   problem: 'Photos fade in as they enter the screen, and a bar shows the progress. A scroll listener updates both. Browsers scroll on a separate thread, so the page moves on while the effects wait for the main thread. When it is busy, people scroll through empty space.',
   fix: 'Tie a CSS animation to the scroll position instead of to time. animation-timeline: scroll() follows the scroll area, view() follows an element’s way across the screen. With transform and opacity, the effect stays in step with the scrolling.',
   caveat: 'CSS is not cheaper on a free main thread: with 3,000 photos it took 10 ms per frame, a careful listener 2 ms. So animate a few things, not thousands. JavaScript cannot see what CSS does while the page is blocked, so we filmed it: in one second, the listener’s bar changed once at most, the CSS bar 56 times. Older browsers need a fallback behind @supports.',
-  agent: {
-    title: 'Drive scroll effects with CSS',
-    prompt: 'Replace scroll listeners that only fade, move or scale elements with `animation-timeline: view()` or `scroll()`, and animate only `transform` and `opacity`. Declare `animation-timeline` after the `animation` shorthand, which resets it. Wrap it in `@supports (animation-timeline: view())`, so that content stays visible in other browsers, and turn it off for `prefers-reduced-motion`. Use it for a few elements, not for thousands.',
-  },
   variants: {
     before: {
       label: 'scroll listener',
@@ -179,14 +174,5 @@ gallery.addEventListener('scroll', () => {
 }`,
     },
   },
-  params: [{
-    id: 'tiles', label: 'Number of photos', initial: 1000,
-    options: [120, 1000, 3000].map((value) => ({ value, label: `${formatNumber(value)} photos` })),
-  }],
-  metrics: [
-    { key: 'stuck', label: 'Longest time effects are stuck', unit: 'ms', better: 'lower' },
-    { key: 'work', label: 'Main thread work per frame', unit: 'ms', better: 'lower' },
-  ],
-  requires: 'scroll-timeline',
   Stage,
 }

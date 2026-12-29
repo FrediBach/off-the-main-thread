@@ -4,8 +4,8 @@ import { addRun } from '@/lib/bench/results'
 import { runScenario } from '@/lib/bench/run'
 import { type Params, type Scenario, type SlideDef, VARIANT_NAME, type VariantId } from '@/lib/bench/types'
 
-export function useBench(slide: SlideDef) {
-  const [variant, setVariant] = useState<VariantId>('before')
+export function useBench(slide: SlideDef, initial: VariantId = 'before') {
+  const [variant, setVariant] = useState<VariantId>(initial)
   const [params, setParams] = useState<Params>(() =>
     Object.fromEntries((slide.params ?? []).map((param) => [param.id, param.initial])),
   )

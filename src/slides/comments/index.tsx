@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { measureFrameWork, median } from '@/lib/bench/frames'
@@ -78,17 +79,11 @@ function Stage({ variant, params, running }: StageProps) {
 }
 
 export const commentsSlide: SlideDef = {
-  id: 'content-visibility',
-  chapter: 'Modern CSS',
-  title: 'The script that hides off-screen content is the slow part',
+  ...meta,
   question: 'How soon can you read the first comment?',
   problem: 'A discussion with thousands of comments opens slowly, so a script hides whatever is off screen. But comments differ in length, so the script has to lay out all of them first to reserve the right space. That is the very work it was meant to avoid.',
   fix: 'Set content-visibility: auto on blocks of 20 comments. The browser skips layout and paint for blocks that are not near the screen, and catches up as they scroll into view. contain-intrinsic-size gives it a rough height until it knows the real one.',
   caveat: 'Do not set it on every single comment: with 5,000 of them, each scroll step took about 11 ms instead of 0.4 ms in our test. All nodes still exist, so extremely long lists need the approach from “A long table”. The scrollbar can shift while heights are estimates. In return, find in page still finds every comment, which the script’s hidden ones prevent.',
-  agent: {
-    title: 'Skip off-screen rendering with CSS',
-    prompt: 'On long pages of mostly static content, do not hide off-screen parts with a script. Set `content-visibility: auto` on blocks of about 20 items, not on every item, and give each block a realistic `contain-intrinsic-size` such as `auto 2000px`. Measure both opening and scrolling. If there are so many DOM nodes that creating them is the cost, render only the visible rows instead.',
-  },
   variants: {
     before: {
       label: 'hide with a script',
@@ -120,14 +115,5 @@ blocks.forEach((block, i) => {
 }`,
     },
   },
-  params: [{
-    id: 'comments', label: 'Number of comments', initial: 5000,
-    options: [1000, 5000, 10000].map((value) => ({ value, label: `${formatNumber(value)} comments` })),
-  }],
-  metrics: [
-    { key: 'opened', label: 'Time to open', unit: 'ms', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-    { key: 'scrolling', label: 'Work per scroll step', unit: 'ms', better: 'lower' },
-  ],
   Stage,
 }

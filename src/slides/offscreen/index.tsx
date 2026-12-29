@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { useScenario } from '@/lib/bench/scenario-context'
@@ -123,17 +124,11 @@ function Stage({ variant, running }: StageProps) {
 }
 
 export const offscreenSlide: SlideDef = {
-  id: 'offscreen-canvas',
-  chapter: 'Web Workers',
-  title: 'The live chart stutters whenever the app is busy',
+  ...meta,
   question: 'Can the chart keep moving while the rest of the page stalls?',
   problem: 'A monitoring dashboard draws a scrolling chart in requestAnimationFrame. The drawing is cheap, but it waits in line behind everything else on the main thread. Each time React renders a big table, the chart stops and then jumps.',
   fix: 'Pass the canvas to a worker with transferControlToOffscreen(). The worker has its own animation loop and its frames reach the screen without the main thread.',
   caveat: 'The main thread is as busy as before, as its longest frame shows. This protects the chart, not the rest of the page. The canvas can be handed over only once, and you have to forward pointer events, sizes and theme changes to the worker.',
-  agent: {
-    title: 'Draw in a worker',
-    prompt: 'If a canvas has to keep moving while the main thread is busy, pass it to a worker with `transferControlToOffscreen()` and run the `requestAnimationFrame` loop there. This works only once per canvas and only before it has a context, so guard against effects that run twice, as in React Strict Mode. Forward sizes, device pixel ratio, pointer events and theme changes. The page itself stays as busy as before, so report the cause of that too.',
-  },
   variants: {
     before: {
       label: 'draw on the main thread',
@@ -167,14 +162,5 @@ self.onmessage = ({ data: { canvas } }) => {
 }`,
     },
   },
-  params: [{
-    id: 'blockMs', label: 'How long the app is busy', initial: 200,
-    options: [80, 200, 400].map((value) => ({ value, label: `App busy for ${value} ms at a time` })),
-  }],
-  metrics: [
-    { key: 'chartFreeze', label: 'Longest chart freeze', unit: 'ms', better: 'lower' },
-    { key: 'chartFps', label: 'Chart frame rate', unit: 'fps', better: 'higher' },
-    { key: 'longestFrame', label: 'Longest main frame', unit: 'ms', better: 'lower' },
-  ],
   Stage,
 }

@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { median, nextPaint } from '@/lib/bench/frames'
@@ -147,17 +148,11 @@ function Stage({ variant, params, running }: StageProps) {
 }
 
 export const searchSlide: SlideDef = {
-  id: 'search-as-you-type',
-  chapter: 'Web Workers',
-  title: 'Search as you type swallows keystrokes',
+  ...meta,
   question: 'When do the letters appear, and when do the right matches arrive?',
   problem: 'An electronics shop filters its whole catalogue on each keystroke and forgives typos. One search takes longer than the pause between two keys, so letters show up late and the delay grows with every one typed.',
   fix: 'Search in a worker, with at most one search in flight. While it runs, remember only the newest query. Searches for text the user has already typed past never start.',
   caveat: 'A plain queue in a worker keeps typing smooth but still works through every outdated query. Skipping them is what makes the results catch up. Debouncing helps too, though it delays every search.',
-  agent: {
-    title: 'Skip outdated requests',
-    prompt: 'When every keystroke or drag step triggers heavy work, run it in a worker with at most one job in flight. While it runs, remember only the newest input, and start that when the job ends. Increment a request ID on every edit, including clear. Clear old results, show a pending state for nonempty queries and publish only replies matching the current ID. Do not queue every input, and do not rely on debouncing alone, because it delays every result. Measure the time from key press to paint, and from the last key to the final results.',
-  },
   variants: {
     before: {
       label: 'search on every key',
@@ -204,15 +199,5 @@ self.onmessage = ({ data: { id, query } }) => {
 }`,
     },
   },
-  params: [{
-    id: 'products', label: 'Catalogue size', initial: 150000,
-    options: [50000, 150000, 300000].map((value) => ({ value, label: `${formatNumber(value)} products` })),
-  }],
-  metrics: [
-    { key: 'worstKey', label: 'Worst key delay', unit: 'ms', better: 'lower' },
-    { key: 'medianKey', label: 'Median key delay', unit: 'ms', better: 'lower' },
-    { key: 'settle', label: 'Last key to results', unit: 'ms', better: 'lower' },
-    { key: 'searches', label: 'Searches run', unit: '', better: 'lower' },
-  ],
   Stage,
 }

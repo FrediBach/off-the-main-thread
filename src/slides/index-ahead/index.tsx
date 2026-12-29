@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/button'
@@ -141,17 +142,11 @@ function Stage({ variant, params, running }: StageProps) {
 }
 
 export const indexAheadSlide: SlideDef = {
-  id: 'index-ahead',
-  chapter: 'Ahead of time',
-  title: 'The first search on the page is the slow one',
+  ...meta,
   question: 'When do you see the first matches? What if you never search?',
   problem: 'A help centre searches its articles in the browser. The index for that is built when it is first needed, which is at the first key. A worker does it, so nothing freezes, but the results have to wait for it. Until then the page sat idle while the visitor was reading.',
   fix: 'Build the index as soon as the page has opened and has nothing urgent left to do. requestIdleCallback() tells you when. The search itself stays the same. If someone types before the index is ready, they wait only for the rest of it.',
   caveat: 'Visitors who never search pay for the index too, in battery and memory. If few of them search, wait for a sign such as focus on the field. If the articles rarely change, build the index when you deploy and send it as a file. Safari may lack requestIdleCallback(), so have a timeout as a fallback. Both versions use the worker here, so the difference is only when the work happens.',
-  agent: {
-    title: 'Prepare slow first uses while the page is idle',
-    prompt: 'Look for work that runs lazily on first use and makes that first use slow, such as building a search index, compiling WebAssembly or loading an editor. First check whether it can be done at build time. If not, start it from `requestIdleCallback` after the page has opened, with a `setTimeout` fallback, and run it in a worker if it takes more than a few milliseconds. Keep the lazy path and let both share one promise, so that early use waits for the running work and never starts it twice. Find out how many visitors use the feature. If few do, start on focus or hover of its control. Measure the first use, and report the work done for visitors who never use it.',
-  },
   variants: {
     before: {
       label: 'build the index at the first key',
@@ -185,14 +180,5 @@ self.onmessage = ({ data }) => {
 }`,
     },
   },
-  params: [{
-    id: 'articles', label: 'Number of articles', initial: 20000,
-    options: [5000, 20000, 60000].map((value) => ({ value, label: `${formatNumber(value)} articles` })),
-  }],
-  metrics: [
-    { key: 'firstKey', label: 'First key to displayed results', unit: 'ms', better: 'lower' },
-    { key: 'settle', label: 'Last key to results', unit: 'ms', better: 'lower' },
-    { key: 'unused', label: 'Work if nobody searches', unit: 'ms', better: 'lower' },
-  ],
   Stage,
 }

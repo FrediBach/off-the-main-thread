@@ -1,3 +1,5 @@
+import { feedBatches } from './queue'
+import { meta } from './meta'
 import { useEffect, useRef, useState } from 'react'
 import { nextFrame } from '@/lib/bench/frames'
 import { useScenario } from '@/lib/bench/scenario-context'
@@ -15,7 +17,7 @@ const BATCH = 2000
 /** A colour as one little-endian RGBA pixel. */
 const packed = (hex: string) => new Uint32Array(Uint8ClampedArray.from(rgba(hex), (c) => c * 255).buffer)[0]
 
-function Stage({ params }: StageProps) {
+export function ValidationStage({ params, compareQueue = false }: StageProps & { compareQueue?: boolean }) {
   const worker = useWorkerClient<ValidateApi>(() => new Worker(new URL('./validate.worker.ts', import.meta.url), { type: 'module' }))
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const addresses = useRef<Address[]>([])
@@ -62,7 +64,9 @@ function Stage({ params }: StageProps) {
 
     const start = performance.now()
     const calls: Promise<void>[] = []
-    if (ctx.variant === 'before') {
+    let pending = 0
+    let peak = 0
+    if (!compareQueue && ctx.variant === 'before') {
       rows.forEach((row, i) => {
         messages += 2
         calls.push(
@@ -74,18 +78,22 @@ function Stage({ params }: StageProps) {
         )
       })
     } else {
-      for (let from = 0; from < rows.length; from += BATCH) {
+      const limit = ctx.variant === 'before' ? Math.ceil(rows.length / BATCH) : 2
+      calls.push(feedBatches(rows.length, BATCH, limit, ctx.signal, async (from, end) => {
         messages += 2
-        calls.push(
-          worker().call('validateMany', rows.slice(from, from + BATCH)).then((reply) => {
-            reply.value.forEach((errors, i) => mark(from + i, errors))
-            ctx.span('Worker', reply.start, reply.end, 'validating')
-            onMain(reply.receivedAt, 'handling replies')
-          }),
-        )
-      }
+        peak = Math.max(peak, ++pending)
+        const sent = performance.now()
+        const call = worker().call('validateMany', rows.slice(from, end))
+        onMain(sent, 'posting a batch')
+        const reply = await call
+        pending--
+        reply.value.forEach((errors, i) => mark(from + i, errors))
+        ctx.span('Worker', reply.start, reply.end, 'validating')
+        onMain(reply.receivedAt, 'handling replies')
+      }))
     }
-    onMain(start, 'sending')
+    const sending = performance.now() - start
+    if (!compareQueue && ctx.variant === 'before') onMain(start, 'sending')
     try {
       await Promise.all(calls)
       await ctx.end()
@@ -94,7 +102,7 @@ function Stage({ params }: StageProps) {
     }
     context.putImageData(image, 0, 0)
     setSummary(`${formatNumber(invalid)} rows need attention`)
-    return { messages, mainBusy }
+    return { messages, mainBusy, sending, peak }
   })
 
   return (
@@ -117,17 +125,11 @@ function Stage({ params }: StageProps) {
 }
 
 export const batchingSlide: SlideDef = {
-  id: 'batching',
-  chapter: 'Web Workers',
-  title: 'Thousands of tiny messages cancel out the worker',
+  ...meta,
   question: 'What happens to total time when one message carries many rows?',
   problem: 'An address import checks the email, postcode and IBAN of each row in a worker, with one message per row. Checking a row takes a few microseconds. Packing, queueing and unpacking its messages takes longer, and much of that lands on the main thread.',
   fix: 'Send rows in batches and return one compact typed array per batch. The validation is the same, with a tiny fraction of the messages.',
   caveat: 'One giant batch is not ideal either: you get no progress, cannot cancel, and pay for one big copy. Aim for batches that take the worker roughly 5 to 50 ms.',
-  agent: {
-    title: 'Batch small messages',
-    prompt: 'If a worker gets thousands of small messages, send batches instead. Choose a size that keeps the worker busy for about 5 to 50 ms, so that progress and cancelling still work. Return one typed array per batch and transfer its buffer. Compare the number of messages and the main thread time before and after. When an item takes only microseconds, the messages cost more than the work.',
-  },
   variants: {
     before: {
       label: 'one message per row',
@@ -146,10 +148,19 @@ worker.onmessage = (event) => {
       file: 'validate.ts and validate.worker.ts',
       code: `
 // validate.ts
-for (let from = 0; from < rows.length; from += 2000) {
-  const batch = rows.slice(from, from + 2000)
-  worker.postMessage({ from, batch })
+let next = 0
+function sendBatch() {
+  if (next >= rows.length) return
+  const from = next
+  next += 2000
+  worker.postMessage({ from, batch: rows.slice(from, next) })
 }
+worker.onmessage = ({ data: { from, errors } }) => {
+  errors.forEach((error, i) => mark(from + i, error))
+  sendBatch()
+}
+sendBatch()
+sendBatch()
 
 // validate.worker.ts
 self.onmessage = ({ data: { from, batch } }) => {
@@ -159,15 +170,5 @@ self.onmessage = ({ data: { from, batch } }) => {
 }`,
     },
   },
-  params: [{
-    id: 'rows', label: 'Import size', initial: 50000,
-    options: [20000, 50000, 200000].map((value) => ({ value, label: `${formatNumber(value)} rows` })),
-  }],
-  metrics: [
-    { key: 'total', label: 'Time to finish', unit: 'ms', better: 'lower' },
-    { key: 'mainBusy', label: 'Main thread work', unit: 'ms', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-    { key: 'messages', label: 'Messages', unit: '', better: 'lower' },
-  ],
-  Stage,
+  Stage: ValidationStage,
 }

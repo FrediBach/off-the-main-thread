@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useRef, useState } from 'react'
 import { median, nextFrame } from '@/lib/bench/frames'
 import { useScenario } from '@/lib/bench/scenario-context'
@@ -103,17 +104,11 @@ function ThreadBox({ name, holds, megabytes }: { name: string; holds: boolean; m
 }
 
 export const transferSlide: SlideDef = {
-  id: 'transferables',
-  chapter: 'Web Workers',
-  title: 'Sending a photo to a worker is the slow part',
+  ...meta,
   question: 'How much time does the main thread spend sending pixels?',
   problem: 'A photo editor moved its filters into a worker and still stutters. By default postMessage copies its data. One 24 megapixel photo is 96\u00a0MB of raw pixels, copied once on the way there and again on the way back, and the main thread does its share both times.',
   fix: 'List the buffer as transferable. The browser hands over ownership of the memory instead of copying it, which takes about as long for one gigabyte as for one kilobyte.',
   caveat: 'After a transfer, the sender’s buffer is empty: its length is 0. If you still need the pixels, have the worker transfer them back, as this demo does. ArrayBuffer, ImageBitmap and OffscreenCanvas can be transferred, plain objects cannot.',
-  agent: {
-    title: 'Transfer large buffers',
-    prompt: 'Check every `postMessage` call that sends an `ArrayBuffer`, a typed array or an `ImageBitmap`, in both directions. Transfer large ArrayBuffers or ImageBitmaps directly. For a typed array, send the view in the message and transfer its backing `ArrayBuffer` with `worker.postMessage({ pixels }, [pixels.buffer])`. If other views still need the buffer, copy the required range into an owned buffer first. The sender’s buffer is empty afterwards: make sure nothing reads it, and have the worker transfer it back if the page still needs it. Take care with a typed array that views part of a larger buffer, because the whole buffer is transferred.',
-  },
   variants: {
     before: {
       label: 'copy the buffer',
@@ -144,15 +139,5 @@ console.log(data.length) // 0, the worker owns it now
 self.postMessage({ pixels }, [pixels.buffer])`,
     },
   },
-  params: [{
-    id: 'megapixels', label: 'Photo size', initial: 24,
-    options: [12, 24, 48].map((value) => ({ value, label: `${value} megapixels` })),
-  }],
-  metrics: [
-    { key: 'copying', label: 'Main thread messaging', unit: 'ms', better: 'lower' },
-    { key: 'roundTrip', label: 'Median round trip', unit: 'ms', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-    { key: 'copied', label: 'Data copied', unit: 'MB', better: 'lower' },
-  ],
   Stage,
 }

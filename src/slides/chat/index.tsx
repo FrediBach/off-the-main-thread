@@ -1,10 +1,10 @@
+import { meta } from './meta'
 import { type ReactNode, memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { highlight } from 'sugar-high'
 import { nextFrame, nextPaint } from '@/lib/bench/frames'
 import { sleep } from '@/lib/bench/run'
 import { useScenario } from '@/lib/bench/scenario-context'
 import type { SlideDef, StageProps } from '@/lib/bench/types'
-import { formatNumber } from '@/lib/format'
 import { createAnswer, parseBlock, splitBlocks } from './markdown'
 
 const TOKENS = 600
@@ -158,17 +158,11 @@ function Stage({ variant, params }: StageProps) {
 }
 
 export const chatSlide: SlideDef = {
-  id: 'streaming-answer',
-  chapter: 'Main thread',
-  title: 'A chat answer gets slower the longer it gets',
+  ...meta,
   question: 'How much text gets parsed again as the answer grows?',
   problem: 'An assistant streams its answer as Markdown. With each token, the app parses the whole text so far, highlights every code block and renders all of it again. The longer the answer, the more each new word costs, so the total grows with the square of its length.',
   fix: 'Collect the tokens and update once per frame. Cut the text into blocks: a paragraph or code block that is finished will not change, so keep it. Only the last, still open block is parsed and rendered again.',
   caveat: 'Some Markdown reaches back: a link definition or footnote at the end can change a paragraph further up. If you support those, parse the whole answer once more when it is complete. For short answers, updating once per frame is enough.',
-  agent: {
-    title: 'Render streamed text in blocks',
-    prompt: 'If text arrives in small pieces, as from a language model, do not parse and render all of it for each piece. Collect the pieces and update at most once per `requestAnimationFrame`. Split the text into finished blocks and one open block, memoise the finished ones and parse only the open one. Take care with code fences, which may contain blank lines, and with chunks that end in the middle of a line. Once the stream ends, parse everything a last time if links or footnotes can refer back. Test that the result equals a full parse.',
-  },
   variants: {
     before: {
       label: 'parse everything per token',
@@ -215,14 +209,5 @@ function flush() {
 </>`,
     },
   },
-  params: [{
-    id: 'length', label: 'Length of the answer so far', initial: 40000,
-    options: [4000, 40000, 100000].map((value) => ({ value, label: `${formatNumber(value)} characters so far` })),
-  }],
-  metrics: [
-    { key: 'work', label: 'Parse and render', unit: 'ms', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-    { key: 'parsed', label: 'Characters parsed', unit: '', better: 'lower' },
-  ],
   Stage,
 }

@@ -1,4 +1,4 @@
-import type { SlideDef } from '@/lib/bench/types'
+import type { SlideMeta } from '@/lib/bench/types'
 import { describeChange, formatMetric } from '@/lib/format'
 import { slides } from '@/slides'
 import { type Measurement, measured } from './measured'
@@ -16,7 +16,7 @@ export interface Gain {
 }
 
 export function gainOf(
-  { params, metrics: [metric] }: SlideDef,
+  { params, metrics: [metric] }: SlideMeta,
   { before, after, device = 'M1 Pro', settings: recorded }: Omit<Measurement, 'metric'>,
 ): Gain {
   const defaults = params?.map((param) => param.options.find((option) => option.value === param.initial)?.label)
@@ -35,7 +35,7 @@ export function gainOf(
 }
 
 export const gains: Record<string, Gain | undefined> = Object.fromEntries(
-  slides.map((slide) => [slide.id, gainOf(slide, measured[slide.id])]),
+  slides.map((slide) => [slide.id, measured[slide.id] && gainOf(slide, measured[slide.id])]),
 )
 
 /** Segments of a level meter in the navigation. */
@@ -45,7 +45,7 @@ const FULL = 1000
 
 /**
  * Logarithmic, because gains range from a few times to several hundred: each segment stands for about three times more.
- * Every measured gain lights at least one, so that a small gain differs from none.
+ * Every improvement lights at least one segment. Parity and regressions light none.
  */
 export const litSegments = (ratio: number) =>
   ratio <= 1 ? 0 : Math.min(SEGMENTS, Math.max(1, Math.round((Math.log10(ratio) / Math.log10(FULL)) * SEGMENTS)))

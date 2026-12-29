@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useEffect, useRef, useState } from 'react'
 import { useScenario } from '@/lib/bench/scenario-context'
 import type { SlideDef, StageProps } from '@/lib/bench/types'
@@ -90,17 +91,11 @@ function Stage({ variant, params }: StageProps) {
 }
 
 export const yieldSlide: SlideDef = {
-  id: 'yielding',
-  chapter: 'Main thread',
-  title: 'Highlighting search matches freezes the page',
+  ...meta,
   question: 'Can you select text while the matches appear? What happens to completion time?',
   problem: 'A support tool marks every match in a long chat transcript. The loop touches thousands of DOM nodes in one task, and until it ends the browser cannot scroll, react to clicks or paint. Workers have no access to the DOM, so this code has to stay where it is.',
   fix: 'Cut the loop into slices of about 10 ms. After each one, wait for the next animation frame, then call scheduler.yield(). The browser handles input and paints, and your loop resumes ahead of other queued tasks.',
   caveat: 'The whole job may take longer, and users can see it half finished. scheduler.yield() alone finishes sooner and lets clicks through, but Chrome may then run many slices before it paints again.',
-  agent: {
-    title: 'Slice long DOM work',
-    prompt: 'When a loop over many DOM nodes runs for more than 50 ms and cannot move to a worker, make it async and cut it into slices of about 10 ms. Between slices, await `requestAnimationFrame` and then `scheduler.yield()`, with a `setTimeout` fallback for browsers without it. Make the job cancellable, so that a new one never runs alongside an old one, and handle the half-finished state in the interface. Report whether total time increased, decreased or stayed similar.',
-  },
   variants: {
     before: {
       label: 'one long task',
@@ -130,14 +125,5 @@ async function highlightAll(lines: HTMLElement[]) {
 }`,
     },
   },
-  params: [{
-    id: 'lines', label: 'Transcript length', initial: 20000,
-    options: [5000, 20000, 40000].map((value) => ({ value, label: `${formatNumber(value)} messages` })),
-  }],
-  metrics: [
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-    { key: 'blocked', label: 'Excess frame time over 50 ms', unit: 'ms', better: 'lower' },
-    { key: 'total', label: 'Time to finish', unit: 'ms', better: 'lower' },
-  ],
   Stage,
 }

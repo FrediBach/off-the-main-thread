@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useEffect, useRef, useState } from 'react'
 import { nextPaint } from '@/lib/bench/frames'
 import { useScenario } from '@/lib/bench/scenario-context'
@@ -101,17 +102,11 @@ function Stage({ params }: StageProps) {
 }
 
 export const ndjsonSlide: SlideDef = {
-  id: 'streamed-rows',
-  chapter: 'Web Workers',
-  title: 'The table stays empty until the last row has arrived',
+  ...meta,
   question: 'Can you see a booking before the download finishes?',
   problem: 'A hotel group loads all its bookings as one JSON array. The first rows arrive after a moment, but response.json() needs the closing bracket before it returns anything. So people look at an empty table for the whole download, and then the main thread parses everything in one go.',
   fix: 'Send one JSON object per line, a format called NDJSON. A worker reads the response as a stream, parses each line as it arrives and sends the page the rows to show and the totals so far.',
   caveat: 'The download does not get faster, and the server has to write rows as it finds them. Compression or a proxy may hold the data back, so check that it really arrives in pieces. An error can occur halfway, after the status 200. For small replies, use response.json(). The network here is imitated: 50 Mbit/s, with the same bookings in both formats.',
-  agent: {
-    title: 'Show rows while they arrive',
-    prompt: 'If a page waits for a large JSON reply before it can show anything, first ask whether it needs all rows, or whether paging or filtering on the server would do. If it does, have the server send NDJSON and read `response.body` as a stream, in a worker if there is a lot to parse. Decode with one `TextDecoder` and `stream: true`, and keep the incomplete last line for the next chunk. Update the page about every 50 ms. At end of stream, flush the decoder, parse any nonempty remainder and send a final update even inside the throttle interval. Handle errors in the middle of the stream, and cancel the reader when the user leaves. Report the time to the first row and the total time separately.',
-  },
   variants: {
     before: {
       label: 'wait for the whole reply',
@@ -156,14 +151,5 @@ while (true) {
 }`,
     },
   },
-  params: [{
-    id: 'rows', label: 'Number of bookings', initial: 100000,
-    options: [20000, 100000, 200000].map((value) => ({ value, label: `${formatNumber(value)} bookings` })),
-  }],
-  metrics: [
-    { key: 'firstRow', label: 'Time to first row', unit: 'ms', better: 'lower' },
-    { key: 'total', label: 'Time to all rows', unit: 'ms', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-  ],
   Stage,
 }

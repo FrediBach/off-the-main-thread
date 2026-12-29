@@ -25,15 +25,15 @@ export function DeckNav({ index, go, presenting, togglePresentation }: Props) {
       <div className="flex items-center gap-6 border-b py-2.5">
         <a href="#/" aria-label="Off the main thread" className="flex shrink-0 items-center gap-2.5 text-xl leading-none font-bold tracking-[-0.055em]">
           <Logo className="h-5.5" />
-          <span className="hidden sm:inline lg:hidden xl:inline">Off the main thread</span>
+          <span className="hidden sm:inline lg:hidden 2xl:inline">Off the main thread</span>
         </a>
-        <nav aria-label="Slides" className="hidden min-w-0 flex-1 gap-4 border-l pl-6 lg:flex">
+        <nav aria-label="Slides" className="hidden min-w-0 flex-1 gap-2 border-l pl-3 lg:flex xl:gap-3 xl:pl-4">
           {chapters.map((chapter) => (
             <ChapterTrack key={chapter} chapter={chapter} index={index} />
           ))}
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <span className="mr-2 hidden text-sm text-muted-foreground sm:inline lg:hidden xl:inline">
+          <span className="mr-2 hidden text-sm text-muted-foreground sm:inline lg:hidden 2xl:inline">
             {index >= 0 ? `${index + 1} / ${pages.length}` : `${pages.length} slides`}
           </span>
           <Button variant="outline" size="icon" aria-label="Previous slide" disabled={index < 0} onClick={() => go(index - 1)}>
@@ -64,7 +64,7 @@ function ChapterTrack({ chapter, index }: { chapter: string; index: number }) {
   const items = pages.map((page, i) => ({ page, i })).filter(({ page }) => page.chapter === chapter)
   const active = pages[index]?.chapter === chapter
   return (
-    <div className="min-w-19 xl:min-w-21" style={{ flex: items.length }}>
+    <div className="min-w-max" style={{ flex: items.length }}>
       <div className={cn('text-xs whitespace-nowrap', active ? 'font-semibold' : 'text-muted-foreground')}>{chapter}</div>
       <div className="mt-1 flex">
         {items.map(({ page, i }) => {

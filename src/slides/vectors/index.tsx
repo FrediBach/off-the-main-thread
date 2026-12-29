@@ -1,3 +1,4 @@
+import { meta, QUERIES } from './meta'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { median, nextPaint } from '@/lib/bench/frames'
@@ -8,7 +9,6 @@ import { loadKernels } from '@/lib/wasm'
 import { yieldToMain } from '@/lib/yield'
 import { DIMS, type Match, TOPICS, VectorIndex, articleTitle, topMatches } from './vectors'
 
-const QUERIES = 12
 
 function Stage({ variant, params, running }: StageProps) {
   const index = useRef<Promise<VectorIndex> | null>(null)
@@ -98,17 +98,11 @@ function Stage({ variant, params, running }: StageProps) {
 }
 
 export const vectorsSlide: SlideDef = {
-  id: 'semantic-search',
-  chapter: 'WebAssembly',
-  title: 'Searching by meaning takes longer than a frame',
+  ...meta,
   question: 'How much does SIMD change the search time?',
   problem: `A help centre searches by meaning, in the browser, so questions stay private and work offline. Each article is a vector of ${DIMS} numbers, and each question is compared with all of them. The search repeats as the user types and has to fit into a 16 ms frame. JavaScript has no SIMD, so it adds up the products one at a time.`,
   fix: 'Compute the similarities in WebAssembly, four numbers per instruction and sixteen per loop step. The vectors live in WASM memory from the start, so a search passes only a few pointers.',
   caveat: 'Both versions read the same memory here. If you copied the vectors into WASM for every search, the copy would eat the gain. Beyond a few hundred thousand vectors, use a real index such as HNSW so that you compare fewer of them.',
-  agent: {
-    title: 'Keep data in WebAssembly memory',
-    prompt: 'When many queries run over the same large set of numbers, copy the data into WebAssembly memory once and pass only pointers and lengths for each query. Make one call for the whole search, not one per row. Create typed array views again after the memory grows, because growing detaches the old ones. Beyond a few hundred thousand vectors, propose an index such as HNSW instead of a faster full scan.',
-  },
   variants: {
     before: {
       label: 'JavaScript loop',
@@ -138,14 +132,5 @@ for (let o: usize = 0; o < bytes; o += 64) {
 wasm.dotAll(queryPtr, matrixPtr, scoresPtr, count, 384)`,
     },
   },
-  params: [{
-    id: 'articles', label: 'Number of articles', initial: 100000,
-    options: [50000, 100000, 200000].map((value) => ({ value, label: `${formatNumber(value)} articles` })),
-  }],
-  metrics: [
-    { key: 'search', label: 'Median search', unit: 'ms', better: 'lower' },
-    { key: 'compute', label: `All ${QUERIES} searches`, unit: 'ms', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-  ],
   Stage,
 }

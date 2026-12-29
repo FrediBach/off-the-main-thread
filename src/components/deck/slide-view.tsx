@@ -15,8 +15,8 @@ import { AgentPrompt } from './agent-prompt'
 import { CodeBlock } from './code-block'
 import { isTyping } from './keyboard'
 
-export function SlideView({ slide, presenting }: { slide: SlideDef; presenting: boolean }) {
-  const { variant, setVariant, params, setParams, running, announcement, error, clearError, run, register } = useBench(slide)
+export function SlideView({ slide, presenting, shortcut }: { slide: SlideDef; presenting: boolean; shortcut?: string }) {
+  const { variant, setVariant, params, setParams, running, announcement, error, clearError, run, register } = useBench(slide, shortcut === '2' ? 'after' : 'before')
   const capability = useCapability(slide.requires)
   const afterMissing = capability !== 'available'
   const blocked = variant === 'after' && afterMissing
@@ -34,7 +34,12 @@ export function SlideView({ slide, presenting }: { slide: SlideDef; presenting: 
     void run(order)
   }
 
+  const pendingComparison = useRef(shortcut === 'c')
   useEffect(() => {
+    if (pendingComparison.current && capability !== 'checking') {
+      pendingComparison.current = false
+      compare()
+    }
     const onKey = (event: KeyboardEvent) => {
       if (isTyping(event) || running) return
       if (event.key === '1') setVariant('before')

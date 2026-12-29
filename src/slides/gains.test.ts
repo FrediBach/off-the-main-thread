@@ -4,6 +4,14 @@ import { SEGMENTS, gainOf, litSegments } from './gains'
 import { measured } from './measured'
 
 describe('gains in the navigation', () => {
+  it('links each unique route to its own demo and prompt', async () => {
+    expect(new Set(slides.map((s) => s.id)).size).toBe(slides.length)
+    for (const { id, load, agent } of slides) {
+      const slide = await load()
+      expect(slide.id).toBe(id)
+      expect(slide.agent).toEqual(agent)
+    }
+  })
   it('have a measurement of the first metric of every slide', () => {
     expect(Object.keys(measured).sort()).toEqual(slides.map((slide) => slide.id).sort())
     for (const slide of slides) expect(measured[slide.id].metric, slide.id).toBe(slide.metrics[0].key)

@@ -32,7 +32,7 @@ export interface MetricDef {
   /** `total`, `longestFrame` and `blocked` are measured by the harness; the rest come from the scenario. */
   key: string
   label: string
-  unit: 'ms' | 'fps' | 'MB' | 'KB' | ''
+  unit: 'ms' | 'fps' | 'MB' | 'KB' | 'px' | ''
   better: 'lower' | 'higher'
 }
 
@@ -67,7 +67,7 @@ export interface ParamDef {
 }
 
 export type Capability = 'shared-memory' | 'webgpu' | 'scroll-timeline'
-export type Chapter = 'Main thread' | 'Modern CSS' | 'Web Workers' | 'Ahead of time' | 'WebAssembly' | 'WebGPU'
+export type Chapter = 'Main thread' | 'Modern CSS' | 'Web Workers' | 'Ahead of time' | 'Loading' | 'Memory' | 'WebAssembly' | 'WebGPU'
 
 export interface VariantInfo {
   /** What this version does, in a few words. */
@@ -84,6 +84,8 @@ export interface AgentGuidance {
   /** Makes sense on its own. Plain text, with backticks around code. */
   prompt: string
 }
+
+export type SlideMeta = Pick<SlideDef, 'id' | 'chapter' | 'title' | 'params' | 'metrics' | 'agent' | 'requires'>
 
 export interface SlideDef {
   id: string

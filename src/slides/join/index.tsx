@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useRef, useState } from 'react'
 import { useScenario } from '@/lib/bench/scenario-context'
 import type { SlideDef, StageProps } from '@/lib/bench/types'
@@ -63,17 +64,11 @@ function Stage({ variant, params }: StageProps) {
 }
 
 export const joinSlide: SlideDef = {
-  id: 'algorithm-first',
-  chapter: 'Main thread',
-  title: 'Matching orders to customers takes far too long',
+  ...meta,
   question: 'Which version visits fewer customers as the lists grow?',
   problem: 'An order list needs each customer’s name, and the two come from different API calls. A find() inside a map() looks harmless and is instant with test data. But it walks the customer list again for every order, so ten times the data takes a hundred times as long.',
   fix: 'Build a Map from customer id to customer once, then look each one up directly. Ten times the data now takes about ten times as long. Keep the first entry for each id so duplicate keys behave as they did with find().',
   caveat: 'Look for this before reaching for anything else in this deck. A worker would only move the wait, and a pool of eight could cut it to an eighth at best. For a few dozen items, find() is perfectly fine.',
-  agent: {
-    title: 'Fix the algorithm first',
-    prompt: 'Look for `find()`, `filter()`, `includes()` or `indexOf()` inside a loop over another list. Replace it with a `Map` or `Set` built once before the loop. Keep the behaviour for missing and duplicate keys: `find()` returns the first match, a `Map` built from entries keeps the last. Do this before you consider workers, WebAssembly or the GPU. Leave lists of a few dozen items alone.',
-  },
   variants: {
     before: {
       label: 'find() for every order',
@@ -102,14 +97,5 @@ const rows = orders.map((order) => ({
 }))`,
     },
   },
-  params: [{
-    id: 'size', label: 'Number of orders', initial: 20000,
-    options: [2000, 20000, 40000].map((value) => ({ value, label: `${formatNumber(value)} orders` })),
-  }],
-  metrics: [
-    { key: 'total', label: 'Time to finish', unit: 'ms', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-    { key: 'visits', label: 'Customers visited', unit: '', better: 'lower' },
-  ],
   Stage,
 }

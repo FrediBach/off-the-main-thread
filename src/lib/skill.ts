@@ -8,16 +8,20 @@ export const standalonePrompt = (prompt: string) => `${SHARED_INSTRUCTION} ${pro
 
 const INTRO = `---
 name: ${SKILL_NAME}
-description: Finds and fixes performance problems in web front ends. Use when a page freezes, stutters, scrolls or types with a delay, opens slowly or misses frames, and when writing or reviewing code that handles large lists, heavy computation, streamed data, autosave, React state, range filters, slow first uses, animations, images, canvas drawing, web workers, WebAssembly or WebGPU.
+description: Finds and fixes performance problems in web front ends. Use when a page freezes, stutters, scrolls or types with a delay, opens slowly, shifts unexpectedly, uses too much memory or misses frames, and when writing or reviewing code that handles large lists, heavy computation, streamed data, autosave, React state, range filters, slow first uses, animations, images, canvas drawing, web workers, WebAssembly or WebGPU.
 ---
 
 # Web performance
 
 ## Choose the user-visible metric first
 
+- When field data exists, check the 75th percentile of Largest Contentful Paint (LCP), Interaction to Next Paint (INP) and Cumulative Layout Shift (CLS) separately for mobile and desktop. Reproduce a slow route and interaction on representative hardware. Keep local timings separate from field percentiles.
+- For a slow click, tap or key, use a real interaction trace. Separate input delay before handlers, processing duration and presentation delay until the next paint. Check for earlier tasks, expensive callbacks and rendering work respectively.
 - For delayed typing, measure input to paint and the last key to the final correct result.
 - For imports, measure responsiveness during the job and time to completion separately.
-- For slow opening, inspect the request waterfall and rendering trace before choosing a technique.
+- For slow opening, inspect cold and repeat navigations. Trace the request waterfall, unused JavaScript, blocking styles and fonts, third-party scripts, compression and cache headers. Identify the LCP element and separate server response, discovery delay, download and render delay. Check layout shifts during loading and later interactions.
+- For a slowdown after repeated use, repeat the same open, use and close cycle. Compare retained memory after collection, detached DOM nodes and listeners, cache size, allocations and garbage collection pauses.
+- Check for unnecessary work. Cancel obsolete requests, bound queues and pause invisible visual updates. Protect shared requests, pending writes and required background processing.
 - Record frame gaps and long tasks separately. Excess frame time over 50 ms sums the portion of each animation callback gap above 50 ms. Two 70 ms gaps contribute 40 ms. A long task measures uninterrupted main-thread work. A frame gap can include multiple tasks and waiting.
 
 ## Review only
@@ -28,7 +32,7 @@ Leave files unchanged. Cite the location and observable code behaviour. Without 
 
 ${SHARED_INSTRUCTION}
 
-1. Reproduce the problem in a production build. Record a trace and locate the cost in script, layout, paint, messaging or drawing. Flag missing measurements and avoid speculative rewrites.
+1. Reproduce the problem in a production build. Record a trace and locate the cost in network, memory, script, layout, paint, messaging or drawing. Flag missing measurements and avoid speculative rewrites.
 2. Do less work first. Apply only rules that match the cause, starting with the simplest. Treat sizes such as 100 KB and 10,000 marks as starting points to test on target devices. Ask before adding a dependency, build step or response header.
 3. Change one thing at a time. Check results, keyboard use, screen readers and reduced motion. Repeat comparisons on the same device and build, alternate order, and report medians and ranges. Include setup costs or state exclusions. If gains are lost in the noise, undo only your own experiment and preserve other edits.
 
@@ -43,6 +47,8 @@ const CHAPTER_HINTS: Record<Chapter, string> = {
   'Modern CSS': 'For layout, visibility and animation that a script handles today. Check which browsers the project supports.',
   'Web Workers': 'For computation that is necessary but blocks the page. Workers cannot touch the DOM, and every message has a cost.',
   'Ahead of time': 'For waits that remain when the work itself cannot be made fast enough. It adds work, so use it only if the result is used often or the next step is likely, and only for work without side effects.',
+  Loading: 'For slow navigation, late content or a shifting page. Test fresh navigations as well as repeat visits.',
+  Memory: 'For long sessions, recurring allocations and work that outlives what the user sees.',
   WebAssembly: 'For long loops over numbers that stay too slow in well-written JavaScript.',
   WebGPU: 'For very large amounts of parallel work or drawing. It takes the most code, and some devices do not have it.',
 }

@@ -1,3 +1,4 @@
+import { meta, BENCH_STEPS } from './meta'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { median, nextFrame } from '@/lib/bench/frames'
@@ -9,7 +10,6 @@ import { useIsDark } from '@/lib/theme'
 import { createNetwork } from './network'
 import { type Simulation, createCpuSimulation, createGpuSimulation } from './simulations'
 
-const BENCH_STEPS = 60
 const SETTLE_STEPS = 240
 
 function Stage({ variant, params, running }: StageProps) {
@@ -107,17 +107,11 @@ function Stage({ variant, params, running }: StageProps) {
 }
 
 export const graphSlide: SlideDef = {
-  id: 'force-graph',
-  chapter: 'WebGPU',
-  title: 'A dependency graph crawls into place',
+  ...meta,
   question: 'How quickly can each version move the nodes one step?',
   problem: 'A developer portal draws all modules of a codebase as a network. To untangle it, each node pushes all others away while links pull their ends together, step after step, a few hundred times. With 10,000 nodes, a single step has 50 million pairs to work out.',
   fix: 'Calculate the forces in a compute shader, one run per node, all in parallel. The positions stay on the graphics card, where the same buffer feeds the drawing. JavaScript only says “next step”.',
   caveat: 'The shader still compares every node with all others, just very fast. The Barnes-Hut algorithm skips most of these pairs and is worth trying on the CPU first. d3-force uses it, and in a worker it copes with a few thousand nodes.',
-  agent: {
-    title: 'Simulate on the GPU',
-    prompt: 'When every item affects every other, reduce the number of pairs first: try an algorithm such as Barnes-Hut, in a worker. If that is still too slow, move the simulation to a WebGPU compute shader with one run per item. Read from one buffer, write to another, and swap them after each step. Draw directly from the position buffer instead of reading it back. Keep a CPU fallback for browsers without WebGPU.',
-  },
   variants: {
     before: {
       label: 'JavaScript on the CPU',
@@ -156,16 +150,5 @@ fn step(@builtin(global_invocation_id) id: vec3u) {
 }`,
     },
   },
-  params: [{
-    id: 'nodes', label: 'Size of the graph', initial: 10000,
-    options: [2000, 5000, 10000].map((value) => ({ value, label: `${formatNumber(value)} nodes` })),
-  }],
-  metrics: [
-    { key: 'step', label: 'Median time per step', unit: 'ms', better: 'lower' },
-    { key: 'total', label: `${BENCH_STEPS} steps`, unit: 'ms', better: 'lower' },
-    { key: 'main', label: 'Main thread work', unit: 'ms', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-  ],
-  requires: 'webgpu',
   Stage,
 }

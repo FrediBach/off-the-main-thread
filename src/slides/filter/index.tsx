@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { type ReactNode, type RefObject, memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { median, nextPaint } from '@/lib/bench/frames'
@@ -212,17 +213,11 @@ function Stage({ variant, params, running }: StageProps) {
 }
 
 export const filterSlide: SlideDef = {
-  id: 'state-placement',
-  chapter: 'Main thread',
-  title: 'Typing in a filter renders the whole page again',
+  ...meta,
   question: 'Which parts of the page need to render for each key?',
   problem: 'A staff directory keeps the filter text in the state of its page component. When state changes, React renders that component and everything below it. So each letter also renders the list and the holiday calendar of all staff, which has nothing to do with the filter. The letter appears only when all of that is done.',
   fix: 'Move the state down into a component that holds just the field and the list, so the calendar is left alone. Pass the text to the list through useDeferredValue and memoise the list. React then shows the letter first and renders the list in slices that the next key can interrupt.',
   caveat: 'The list can lag a moment behind the field. useDeferredValue has no effect without memo, as the list would render right away anyway. The React Compiler can add the memoisation for you, but state in the right place needs none. If the list itself is very long, render fewer rows first.',
-  agent: {
-    title: 'Keep state close to where it is used',
-    prompt: 'If typing or toggling is slow in a React app, record which components render, using the React DevTools profiler. Move state down to the smallest component that needs it, or pass the unaffected parts in as `children`, before you add `memo`. If an expensive part does depend on the value, give it the result of `useDeferredValue` and wrap it in `memo`, as deferring has no effect otherwise. Check whether the React Compiler is on, because it already memoises. Compare the number of renders and the time from key press to paint.',
-  },
   variants: {
     before: {
       label: 'state in the page',
@@ -268,15 +263,5 @@ function PeopleSearch({ people }) {
 }`,
     },
   },
-  params: [{
-    id: 'people', label: 'Number of people', initial: 1000,
-    options: [250, 1000, 3000].map((value) => ({ value, label: `${formatNumber(value)} people` })),
-  }],
-  metrics: [
-    { key: 'work', label: 'Rendering before the letter', unit: 'ms', better: 'lower' },
-    { key: 'worstKey', label: 'Slowest key to screen', unit: 'ms', better: 'lower' },
-    { key: 'settle', label: 'Last key to final list', unit: 'ms', better: 'lower' },
-    { key: 'renders', label: 'Component renders', unit: '', better: 'lower' },
-  ],
   Stage,
 }

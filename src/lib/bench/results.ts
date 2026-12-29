@@ -20,9 +20,17 @@ const subscribe = (listener: () => void) => {
   }
 }
 
+/** Historical samples need metrics only. The timeline always shows the last run. */
+export function appendRun(previous: RunResult[], result: RunResult): RunResult[] {
+  const kept = previous.slice(1 - KEEP)
+  const last = kept.at(-1)
+  if (last) kept[kept.length - 1] = { ...last, frames: [], spans: [] }
+  return [...kept, result]
+}
+
 export function addRun(slide: string, params: Params, result: RunResult) {
   const key = keyOf(slide, params, result.variant)
-  runs.set(key, [...(runs.get(key) ?? EMPTY), result].slice(-KEEP))
+  runs.set(key, appendRun(runs.get(key) ?? EMPTY, result))
   notify()
 }
 

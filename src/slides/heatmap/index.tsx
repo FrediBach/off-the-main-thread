@@ -1,8 +1,8 @@
+import { meta } from './meta'
 import { useEffect, useRef, useState } from 'react'
 import { median, nextPaint } from '@/lib/bench/frames'
 import { useScenario } from '@/lib/bench/scenario-context'
 import type { SlideDef, StageProps } from '@/lib/bench/types'
-import { formatNumber } from '@/lib/format'
 import { getGpuDevice } from '@/lib/gpu'
 import { useIsDark } from '@/lib/theme'
 import { type HeatmapRenderer, createCpuHeatmap, createGpuHeatmap } from './renderers'
@@ -93,17 +93,11 @@ function Stage({ variant, params, running }: StageProps) {
 }
 
 export const heatmapSlide: SlideDef = {
-  id: 'heatmap',
-  chapter: 'WebGPU',
-  title: 'A visitor heatmap cannot follow the time slider',
+  ...meta,
   question: 'Which version can keep up with the time slider?',
   problem: 'A shopping centre looks at where its visitors were, hour by hour. Moving the slider weighs every visit by time and spreads it over the cells around it. With hundreds of thousands of visits, the map lags far behind the slider.',
   fix: 'Keep the visits in GPU memory and run a compute shader once per visit, thousands at a time. A second pass finds the peak, a third colours the pixels. Nothing travels back to JavaScript, so a slider step sends only the new hour.',
   caveat: 'Many shader runs may write to the same cell at once, so the grid needs atomic integers. For a few thousand visits, the CPU is fast enough and far simpler. Not every device has WebGPU, so keep the CPU version as a fallback.',
-  agent: {
-    title: 'Aggregate on the GPU',
-    prompt: 'Consider a WebGPU compute shader when every interaction aggregates hundreds of thousands of items again. Keep the items in GPU buffers, send only the parameters that change, and draw the result without reading it back. Where shader runs write to the same cell, use atomic integers with fixed-point values and check that they cannot overflow. Detect WebGPU and keep a CPU version as a fallback. For a few thousand items, stay on the CPU.',
-  },
   variants: {
     before: {
       label: 'JavaScript on the CPU',
@@ -137,15 +131,5 @@ fn splat(@builtin(global_invocation_id) id: vec3u) {
 }`,
     },
   },
-  params: [{
-    id: 'visits', label: 'Number of visits', initial: 300000,
-    options: [100000, 300000, 1000000].map((value) => ({ value, label: `${formatNumber(value)} visits` })),
-  }],
-  metrics: [
-    { key: 'update', label: 'Median slider step', unit: 'ms', better: 'lower' },
-    { key: 'main', label: 'Main thread work', unit: 'ms', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-  ],
-  requires: 'webgpu',
   Stage,
 }

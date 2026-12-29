@@ -35,6 +35,12 @@ describe('performance skill', () => {
     expect([...other]).toEqual([12, 34])
     expect(pixels.byteLength).toBe(0)
   })
+  it('keeps field metrics separate from local interaction, navigation and memory diagnostics', () => {
+    for (const phrase of ['75th percentile', 'LCP', 'INP', 'CLS', 'presentation delay', 'cold and repeat navigations',
+      'retained memory after collection', 'bound queues', 'pause invisible visual updates']) {
+      expect(skill).toContain(phrase)
+    }
+  })
   it('starts with valid frontmatter', () => {
     const [, name, description] = skill.match(/^---\nname: (.+)\ndescription: (.+)\n---\n/) ?? []
     expect(name).toBe(SKILL_NAME)

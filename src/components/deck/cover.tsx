@@ -6,6 +6,14 @@ import { chapters, skillPage, slides } from '@/slides'
 
 const columns = 'grid gap-x-9 gap-y-6 px-4 sm:px-6 lg:grid-cols-[minmax(340px,5fr)_minmax(0,8fr)] lg:px-9'
 
+const route = [
+  ['algorithm-first', 'Reduce work'],
+  ['yielding', 'Keep input responsive'],
+  ['csv-import', 'Read the graphs'],
+  ['streamed-rows', 'Show rows sooner'],
+  ['prepare-on-intent', 'Work ahead'],
+].map(([id, text]) => ({ id, text, number: slides.findIndex((s) => s.id === id) + 1 }))
+
 export function Cover() {
   return (
     <article className="pt-7 pb-8">
@@ -59,18 +67,16 @@ export function Cover() {
         <div>
           <h2 className="font-semibold">Short route</h2>
           <p className="mt-1 leading-relaxed">
-            <a className="underline" href="#/algorithm-first">1 · Reduce work</a> →{' '}
-            <a className="underline" href="#/yielding">6 · Keep input responsive</a> →{' '}
-            <a className="underline" href="#/csv-import">13 · Read the graphs</a> →{' '}
-            <a className="underline" href="#/streamed-rows">15 · Show rows sooner</a> →{' '}
-            <a className="underline" href="#/prepare-on-intent">26 · Work ahead</a> →{' '}
-            <a className="underline" href={`#/${skillPage.id}`}>33 · Get the skill</a>
+            {route.map(({ id, text, number }) => (
+              <span key={id}><a className="underline" href={`#/${id}`}>{number} · {text}</a> →{' '}</span>
+            ))}
+            <a className="underline" href={`#/${skillPage.id}`}>{slides.length + 1} · Get the skill</a>
           </p>
         </div>
         <div>
           <h2 className="font-semibold">Reading the meters</h2>
           <p className="mt-1 leading-relaxed">
-            The top meters show reference medians at default settings on an M1 Pro or M3 Max. Each step on the logarithmic scale
+            The top meters show reference medians at default settings. Hover or focus a meter for its reference environment. Each step on the logarithmic scale
             means roughly 3× more improvement in the first metric. All six light at 1,000×. Your results appear under
             “This device”. Use the presentation button on a slide to focus on its primary result.
           </p>

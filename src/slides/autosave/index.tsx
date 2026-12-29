@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { measureFrameWork, median } from '@/lib/bench/frames'
 import { sleep } from '@/lib/bench/run'
@@ -165,17 +166,11 @@ function Stage({ variant, params, running, clearError }: StageProps) {
 }
 
 export const autosaveSlide: SlideDef = {
-  id: 'autosave',
-  chapter: 'Main thread',
-  title: 'Autosave makes the whiteboard stutter',
+  ...meta,
   question: 'How often does a drag need to write to disk?',
   problem: 'A whiteboard keeps its state in a store that saves itself to localStorage on each change. While someone drags a note, that is once per frame. Each time, the app turns the whole drawing into a string and writes it, and localStorage makes the main thread wait for both.',
   fix: 'Save when the user pauses, and save only what changed. IndexedDB holds each shape as its own record and writes in the background. A long drag ends in one small write.',
   caveat: 'If the tab crashes, the last moments since the previous save are lost. Save at once when the page is hidden, using the visibilitychange event, and tell people when their work is stored. IndexedDB is clumsy to use directly, so a small wrapper such as idb helps. For a few settings, localStorage is fine, but it is full at about 5 MB.',
-  agent: {
-    title: 'Save small changes, later',
-    prompt: 'Look for `localStorage.setItem` and `JSON.stringify` in handlers for typing, dragging or scrolling, and in store plugins that persist state on each change. Both block the main thread and grow with the size of the state. Save after a pause of about 300 ms and at once on `visibilitychange`, when the page becomes hidden. Use 100 KB as a starting point for testing IndexedDB against localStorage. Write only changed items. Snapshot revisions and keep them pending until the transaction commits. Clear only those revisions, retain newer edits and offer retry on abort. Migrate what users have already stored, handle a full disk, and show when the last save succeeded.',
-  },
   variants: {
     before: {
       label: 'save everything on each change',
@@ -216,15 +211,5 @@ document.addEventListener('visibilitychange', () => {
 })`,
     },
   },
-  params: [{
-    id: 'kilobytes', label: 'Size of the drawing', initial: 4000,
-    options: [500, 2000, 4000].map((value) => ({ value, label: `${formatNumber(value / 1000)} MB drawing` })),
-  }],
-  metrics: [
-    { key: 'work', label: 'Work per move', unit: 'ms', better: 'lower' },
-    { key: 'slowest', label: 'Slowest move', unit: 'ms', better: 'lower' },
-    { key: 'written', label: 'Data written', unit: 'KB', better: 'lower' },
-    { key: 'savedAfter', label: 'Last move to saved', unit: 'ms', better: 'lower' },
-  ],
   Stage,
 }

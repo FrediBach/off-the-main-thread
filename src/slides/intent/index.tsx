@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useEffect, useRef, useState } from 'react'
 import { median, nextPaint } from '@/lib/bench/frames'
 import { sleep } from '@/lib/bench/run'
@@ -188,17 +189,11 @@ function Stage({ variant, running }: StageProps) {
 }
 
 export const intentSlide: SlideDef = {
-  id: 'prepare-on-intent',
-  chapter: 'Ahead of time',
-  title: 'Every report opens with a short wait',
+  ...meta,
   question: 'How much extra work buys a shorter wait after a click?',
   problem: 'Each report in this list is calculated from all orders when someone clicks it. That happens in a worker, so the page stays responsive, but the report still appears late. The pointer was already resting on the row before the click, and that time went unused.',
   fix: 'Start when the pointer rests on a row for a moment, when the row gets focus, or at the latest when the button goes down. The click then picks up a calculation that is finished or well under way. On a touch screen there is no hovering, but the press still gives you a small head start.',
   caveat: 'A wrong guess is wasted work, and it can hold up the right one. Raise the number of other rows to see the bill. Prepare only what has no side effects, never an order or a deletion. Throw the result away if the data may have changed. If you can make the work itself fast enough, do that first.',
-  agent: {
-    title: 'Start on hover, focus or press',
-    prompt: 'If a click starts slow work that only reads data, start it earlier: after the pointer has rested on the control for about 60 ms, on focus, and at the latest on `pointerdown`. Keep the promise and let the click await it, so the work never runs twice. Keep the click handler complete, because keyboards, touch and assistive technology may skip the earlier events. Cancel the delay on `pointerleave` and `blur`. Keep only one prepared result, and discard it once it is used or out of date. Never prepare anything with side effects. Report the time from click to paint together with the share of prepared work that nobody used.',
-  },
   variants: {
     before: {
       label: 'calculate after the click',
@@ -236,19 +231,5 @@ row.onclick = async () => {
 }`,
     },
   },
-  params: [{
-    id: 'others', label: 'Wrong guesses', initial: 1,
-    options: [
-      { value: 0, label: 'Goes straight to the right row' },
-      { value: 1, label: 'Rests on 1 other row first' },
-      { value: 3, label: 'Rests on 3 other rows first' },
-    ],
-  }],
-  metrics: [
-    { key: 'click', label: 'Click to report', unit: 'ms', better: 'lower' },
-    { key: 'slowest', label: 'Slowest click', unit: 'ms', better: 'lower' },
-    { key: 'work', label: 'Work in the worker', unit: 'ms', better: 'lower' },
-    { key: 'wasted', label: 'Work nobody used', unit: 'ms', better: 'lower' },
-  ],
   Stage,
 }

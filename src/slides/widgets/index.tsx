@@ -1,8 +1,8 @@
+import { meta } from './meta'
 import { type ReactNode, memo, useLayoutEffect, useRef, useState } from 'react'
 import { median, nextPaint } from '@/lib/bench/frames'
 import { useScenario } from '@/lib/bench/scenario-context'
 import type { SlideDef, StageProps } from '@/lib/bench/types'
-import { formatNumber } from '@/lib/format'
 import './styles.css'
 
 const WIDE = 200
@@ -131,17 +131,11 @@ function Stage({ variant, params, running }: StageProps) {
 }
 
 export const widgetsSlide: SlideDef = {
-  id: 'container-queries',
-  chapter: 'Modern CSS',
-  title: 'Dashboard widgets flash the wrong layout on resize',
+  ...meta,
   question: 'Can you spot a layout change after the resize?',
   problem: 'Widgets adapt to the space they get, not to the window, so each one uses a hook that observes its own width. But the browser reports a new width only after layout, and React renders after that. So one frame shows widgets in a layout that no longer fits.',
   fix: 'Make each slot a container and write the breakpoints as @container rules. The browser picks the right layout while it does the layout anyway. The first frame is already right, and React has nothing to do.',
   caveat: 'This is about correct frames and less code more than speed. One shared observer that only toggles classes is about as fast as CSS in our tests. A container query can change styles only. To render different content, you still need the width in JavaScript.',
-  agent: {
-    title: 'Use container queries for layout',
-    prompt: 'If a component measures its own width with `ResizeObserver` only to choose a layout, use `@container` rules instead. Put `container-type: inline-size` on a wrapper, because an element cannot query itself. Then remove the observer and the state. Keep measuring in JavaScript only where the width decides which content is rendered, not how it looks.',
-  },
   variants: {
     before: {
       label: 'measure with a hook',
@@ -185,15 +179,5 @@ function Widget(props) {
 }`,
     },
   },
-  params: [{
-    id: 'widgets', label: 'Number of widgets', initial: 400,
-    options: [40, 400, 1200].map((value) => ({ value, label: `${formatNumber(value)} widgets` })),
-  }],
-  metrics: [
-    { key: 'settled', label: 'Resize to correct layout', unit: 'ms', better: 'lower' },
-    { key: 'wrong', label: 'Wrong layouts shown', unit: '', better: 'lower' },
-    { key: 'renders', label: 'Component renders', unit: '', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-  ],
   Stage,
 }

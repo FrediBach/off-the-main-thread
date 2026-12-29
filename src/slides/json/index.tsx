@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useScenario } from '@/lib/bench/scenario-context'
@@ -122,17 +123,11 @@ function Stage({ variant, params, running }: StageProps) {
 }
 
 export const jsonSlide: SlideDef = {
-  id: 'worker-results',
-  chapter: 'Web Workers',
-  title: 'The worker parses the JSON and the page still freezes',
+  ...meta,
   question: 'How much data has to cross threads to show six rows?',
   problem: 'A log viewer already parses its huge JSON file in a worker. But then the worker posts all the events back. The browser packs every object on one side and rebuilds it on the other, and the rebuilding happens on the main thread.',
   fix: 'Leave the data in the worker and ask it for what the screen needs. The page gets one page of events at a time. Sorting, filtering and searching move to the worker as well, next to the data.',
   caveat: 'Everything that touches the data becomes asynchronous, so plan for loading states and outdated replies. Objects cannot be transferred like a buffer. If the page really needs all the values, send them as typed arrays.',
-  agent: {
-    title: 'Leave the data in the worker',
-    prompt: 'Check what your workers post back. Large arrays of objects are rebuilt on the main thread, which can freeze the page although the work ran elsewhere. Keep the data in the worker and offer small async calls for what the screen needs, such as a count or one page of rows. Sort, filter and search there too. Give each request an id and ignore outdated replies. If the page needs every value, transfer typed arrays.',
-  },
   variants: {
     before: {
       label: 'post all events back',
@@ -170,15 +165,5 @@ const count = await worker.call('open', file)
 render(await worker.call('page', { from: 0, size: 6 }))`,
     },
   },
-  params: [{
-    id: 'events', label: 'File size', initial: 200000,
-    options: [50000, 200000, 400000].map((value) => ({ value, label: `${formatNumber(value)} events` })),
-  }],
-  metrics: [
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-    { key: 'receiving', label: 'Main thread unpacking', unit: 'ms', better: 'lower' },
-    { key: 'total', label: 'First page received', unit: 'ms', better: 'lower' },
-    { key: 'copied', label: 'Events copied', unit: '', better: 'lower' },
-  ],
   Stage,
 }

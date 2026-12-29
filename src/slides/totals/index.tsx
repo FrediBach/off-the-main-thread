@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { measureFrameWork, median } from '@/lib/bench/frames'
@@ -142,17 +143,11 @@ function Stage({ variant, params, running }: StageProps) {
 }
 
 export const totalsSlide: SlideDef = {
-  id: 'running-totals',
-  chapter: 'Ahead of time',
-  title: 'Dragging a date range adds up the same sales again and again',
+  ...meta,
   question: 'How much work up front saves time on every drag?',
   problem: 'A sales dashboard shows the revenue for a range of dates. Each step of the slider filters the whole year and adds up what is left. The next step changes the range by a day and starts from zero, so the slider lags behind the pointer.',
   fix: 'Go through the sales once and store the running total after each one. The revenue of any range is then the total at its end minus the total at its start. Two binary searches find those positions. That single pass prepares the answer to every range, so there is nothing to guess.',
   caveat: 'It works for sums, counts and averages, but not for medians or for the highest value. The sales have to be sorted, a late or corrected one changes every total after it, and the totals take 8 bytes per sale. If people look at one range and leave, a simple loop is enough.',
-  agent: {
-    title: 'Prepare totals for repeated range queries',
-    prompt: 'If a slider, brush or date picker sums the same rows again for each change, sort the rows once and build an array of running totals. Answer each range by subtracting two entries, and find the positions with a binary search. Use whole numbers such as cents, because adding many fractions collects rounding errors. This works for sums, counts and averages. For minimum, maximum or median, choose another structure and say so. Rebuild the totals when the rows change. Report the time and memory for preparing them next to the time saved per step.',
-  },
   variants: {
     before: {
       label: 'filter and add up at each step',
@@ -188,15 +183,5 @@ slider.oninput = () => {
 }`,
     },
   },
-  params: [{
-    id: 'sales', label: 'Number of sales', initial: 2000000,
-    options: [200000, 1000000, 2000000].map((value) => ({ value, label: `${formatNumber(value)} sales` })),
-  }],
-  metrics: [
-    { key: 'step', label: 'Work per drag step', unit: 'ms', better: 'lower' },
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-    { key: 'ahead', label: 'Work done ahead', unit: 'ms', better: 'lower' },
-    { key: 'work', label: 'Work in total', unit: 'ms', better: 'lower' },
-  ],
   Stage,
 }

@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -161,17 +162,11 @@ function Stage({ variant, running }: StageProps) {
 }
 
 export const viewerSlide: SlideDef = {
-  id: 'next-photo',
-  chapter: 'Ahead of time',
-  title: 'The next photo takes a moment to appear',
+  ...meta,
   question: 'What does a faster next photo cost in memory?',
   problem: 'A photo viewer decodes a picture when someone asks for it. It does so in a worker and nothing freezes, yet every click on “Next” is followed by a pause. While people look at a photo, the viewer does nothing, although it could guess what comes next.',
   fix: 'Once a photo is on screen, decode its neighbours: first the next one, then the previous one. A click then only has to draw a bitmap that is ready. Let go of photos that are no longer neighbours, so memory does not grow with the album.',
   caveat: 'It only helps if people look at a photo for longer than decoding takes. Set it to 50 ms, as if someone flicks through the album, to see the lead run out. The photos after the last click are decoded for nothing, and with files from a network that also costs data, so do less if the visitor has asked to save data. The memory shown here is calculated from the dimensions, not measured.',
-  agent: {
-    title: 'Get the likely next step ready',
-    prompt: 'In a gallery, wizard, calendar or paginated list, prepare the next step once the current one is on screen, and the previous one after that. Keep the work as promises by step, so that a click picks up work that is still running and does not start it again. Limit how many steps are kept, and release what falls out, for example with `close()` on an `ImageBitmap`. Prepare only what has no side effects. Respect `navigator.connection.saveData` where it exists before you load over the network. Measure the time from click to paint at a realistic pace and at a fast one, and report the memory and the steps nobody opened.',
-  },
   variants: {
     before: {
       label: 'decode after the click',
@@ -213,15 +208,5 @@ async function show(index) {
 }`,
     },
   },
-  params: [{
-    id: 'look', label: 'Time spent on each photo', initial: 600,
-    options: [50, 600, 1500].map((value) => ({ value, label: `Look at each photo for ${formatNumber(value)} ms` })),
-  }],
-  metrics: [
-    { key: 'next', label: 'Click to photo', unit: 'ms', better: 'lower' },
-    { key: 'slowest', label: 'Slowest click', unit: 'ms', better: 'lower' },
-    { key: 'decoded', label: 'Photos decoded', unit: '', better: 'lower' },
-    { key: 'held', label: 'Image memory', unit: 'MB', better: 'lower' },
-  ],
   Stage,
 }

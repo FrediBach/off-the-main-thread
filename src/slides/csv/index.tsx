@@ -1,3 +1,4 @@
+import { meta } from './meta'
 import { useRef, useState } from 'react'
 import { useScenario } from '@/lib/bench/scenario-context'
 import type { SlideDef } from '@/lib/bench/types'
@@ -78,17 +79,11 @@ function Stage() {
 }
 
 export const csvSlide: SlideDef = {
-  id: 'csv-import',
-  chapter: 'Web Workers',
-  title: 'A CSV import locks up the tab',
+  ...meta,
   question: 'Can you select text during the import? Watch the longest frame and the time to finish.',
   problem: 'Someone uploads a year of orders. Your code parses the file, checks each row and sums the revenue. That is pure computation, and while it runs on the main thread nothing else in the tab responds.',
   fix: 'Hand the File to a worker and do everything there. A File or Blob is only a reference, so sending it costs almost nothing. The worker reads and parses it, then posts back a small summary.',
   caveat: 'A worker can keep the page responsive even when the import takes just as long. Starting the worker takes time and is excluded here. Send back the result you need to show, not every parsed row, or copying the rows will freeze the page instead.',
-  agent: {
-    title: 'Move computation to a worker',
-    prompt: 'If parsing, checking or summing up data blocks the main thread for more than 50 ms, move the whole step into a module worker. Send the `File` or `Blob` itself and read it there. Post back only the result the page shows, never all parsed rows. Handle worker errors, and keep the computation in its own module so it can be tested without a worker. Report the observed changes in responsiveness and completion time separately. Include a cold start.',
-  },
   variants: {
     before: {
       label: 'parse on the main thread',
@@ -121,14 +116,5 @@ self.onmessage = async (event) => {
 }`,
     },
   },
-  params: [{
-    id: 'rows', label: 'File size', initial: 500000,
-    options: [100000, 500000, 1000000].map((value) => ({ value, label: `${formatNumber(value)} rows` })),
-  }],
-  metrics: [
-    { key: 'longestFrame', label: 'Longest frame', unit: 'ms', better: 'lower' },
-    { key: 'blocked', label: 'Excess frame time over 50 ms', unit: 'ms', better: 'lower' },
-    { key: 'total', label: 'Time to finish', unit: 'ms', better: 'lower' },
-  ],
   Stage,
 }
