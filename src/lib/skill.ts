@@ -39,6 +39,16 @@ ${SHARED_INSTRUCTION}
 Example report from the CSV demo with 500,000 rows
 
 > Moving parsing to a worker reduced the median longest frame from 246 to 18 ms over five runs per version. Completion times overlapped. Worker startup was excluded, so the first import still needs a cold-start check.
+
+## Don’t reinvent the wheel
+
+Check browser APIs and existing dependencies first. Before writing custom code, look for a maintained library that fits the measured bottleneck.
+
+- For long lists, consider [TanStack Virtual](https://tanstack.com/virtual/latest). For batching or throttling updates, consider [TanStack Pacer](https://tanstack.com/pacer/latest).
+- For calls to one worker, consider [Comlink](https://github.com/GoogleChromeLabs/comlink). For independent jobs across several workers, consider [workerpool](https://github.com/josdejong/workerpool).
+- For local analytics, try [DuckDB-Wasm](https://duckdb.org/docs/current/clients/wasm/overview) before writing a query engine. For custom numeric loops, consider [AssemblyScript](https://www.assemblyscript.org/) for WebAssembly or [TypeGPU](https://docs.swmansion.com/TypeGPU/) for parallel GPU work.
+
+Check maintenance and browser support. Explain what code the library replaces and weigh the savings against download size, startup time and data transfers.
 `
 
 /** When to turn to a chapter. Shown above its rules in the skill. */
