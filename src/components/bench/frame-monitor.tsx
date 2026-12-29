@@ -1,0 +1,100 @@
+import { useEffect, useRef } from 'react'
+import { LONG_FRAME } from '@/lib/bench/frames'
+import { formatNumber } from '@/lib/format'
+import { themeColor } from '@/lib/theme'
+import { fitCanvas } from '@/lib/use-size'
+
+const WINDOW = 6000
+const CAP = 250
+
+/**
+ * The main thread's last six seconds. Every frame is a block as wide and as tall as it
+ * took to produce, so a smooth page is a thin line and a frozen one is a wall.
+ */
+export function FrameMonitor({ large }: { large?: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const readoutRef = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current!
+    const context = canvas.getContext('2d')!
+    const frames: { end: number; duration: number }[] = []
+    let last = performance.now()
+    let shown = ''
+    // Measured only on resize. Reading layout in every frame would slow down the page being measured.
+    let size = fitCanvas(canvas)
+    const observer = new ResizeObserver(() => {
+      size = fitCanvas(canvas)
+    })
+    observer.observe(canvas)
+    let raf = requestAnimationFrame(function draw() {
+      const now = performance.now()
+      const duration = now - last
+      last = now
+      // Browsers pause frames in background tabs. That gap is not jank.
+      if (duration < WINDOW) frames.push({ end: now, duration })
+      while (frames.length > 0 && frames[0].end < now - WINDOW) frames.shift()
+
+      const { width, height, ratio } = size
+      const x = (time: number) => width - ((now - time) / WINDOW) * width
+      const y = (ms: number) => (Math.min(ms, CAP) / CAP) * (height - ratio)
+      context.clearRect(0, 0, width, height)
+      context.fillStyle = themeColor(large ? 'input' : 'grid')
+      context.fillRect(0, height - y(LONG_FRAME), width, ratio)
+      let worst = 0
+      for (const frame of frames) {
+        worst = Math.max(worst, frame.duration)
+        context.fillStyle = themeColor(frame.duration <= LONG_FRAME ? 'ring' : large ? 'signal' : 'foreground')
+        const left = x(frame.end - frame.duration)
+        const h = Math.max(ratio, y(frame.duration))
+        context.fillRect(left, height - h, Math.max(1, x(frame.end) - left - 1), h)
+      }
+      const text = formatNumber(Math.round(worst))
+      if (text !== shown && readoutRef.current) readoutRef.current.textContent = shown = text
+      raf = requestAnimationFrame(draw)
+    })
+    const onVisible = () => {
+      last = performance.now()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelAnimationFrame(raf)
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [large])
+
+  // The canvas is taken out of the flow, because its backing store would otherwise set the height it is measured by.
+  const canvas = (
+    <canvas ref={canvasRef} className="absolute inset-0 size-full" role="img" aria-label="Frame times over the last six seconds" />
+  )
+
+  if (large)
+    return (
+      <div className="flex flex-1 flex-col px-5 pt-4 pb-3">
+        <div className="text-sm text-muted-foreground">Worst frame in the last 6 seconds</div>
+        <div className="mt-1 text-[4rem] leading-none tracking-[-0.055em]">
+          <span ref={readoutRef} />
+          <span className="ml-2 text-xl tracking-normal text-muted-foreground">ms</span>
+        </div>
+        <div className="relative mt-3 min-h-28 flex-1">{canvas}</div>
+        <div className="mt-2 flex justify-between gap-4 border-t pt-2 text-xs text-muted-foreground">
+          <span>Main thread, live</span>
+          <span className="flex items-center gap-2">
+            <span className="size-2 bg-signal" />
+            Frame over {LONG_FRAME} ms
+          </span>
+        </div>
+      </div>
+    )
+
+  return (
+    <div className="flex flex-1 gap-4 border-t px-4 py-2">
+      <div className="w-32 shrink-0 self-end text-xs leading-snug text-muted-foreground">
+        <div className="font-medium text-foreground">Main thread, live</div>
+        Worst frame <span className="text-foreground"><span ref={readoutRef} /> ms</span>
+      </div>
+      <div className="relative min-h-9 flex-1">{canvas}</div>
+    </div>
+  )
+}

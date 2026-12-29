@@ -1,0 +1,34 @@
+.loader {
+  position: relative;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  background: var(--muted);
+}
+
+.loader > div {
+  width: 25%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--foreground);
+}
+
+.loader.is-css > div {
+  animation: loader-slide 1.6s linear infinite;
+}
+
+@keyframes loader-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(400%);
+  }
+}
+
+/* The app disables animations for people who prefer less motion. Here, the motion is the content. */
+@media (prefers-reduced-motion: reduce) {
+  .loader.is-css > div {
+    animation-duration: 1.6s !important;
+  }
+}

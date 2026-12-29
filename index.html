@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Interactive slides about web performance. Each one shows a slow version and its fix side by side, and measures both on your machine." />
+    <title>Off the main thread</title>
+    <link rel="canonical" href="https://off-the-main-thread.vercel.app/" />
+    <!-- Link previews need absolute addresses. Change them together with the domain. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Off the main thread" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:url" content="https://off-the-main-thread.vercel.app/" />
+    <meta property="og:title" content="Off the main thread" />
+    <meta property="og:description" content="Interactive slides about web performance. Each one shows a slow version and its fix side by side, and measures both on your machine." />
+    <meta property="og:image" content="https://off-the-main-thread.vercel.app/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Off the main thread. A display compares the longest frame of a CSV import: 298 ms unoptimised, 9.4 ms optimised." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Set the theme before first paint.
+      const saved = localStorage.getItem('theme')
+      if (saved === 'dark' || (!saved && matchMedia('(prefers-color-scheme: dark)').matches))
+        document.documentElement.classList.add('dark')
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

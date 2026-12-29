@@ -1,0 +1,46 @@
+.reading-progress {
+  transform: scaleX(0);
+  transform-origin: 0 0;
+}
+
+/* The script shows them as they enter the screen. */
+.gallery:not(.is-css) .tile {
+  opacity: 0;
+}
+
+@supports (animation-timeline: scroll()) {
+  .gallery.is-css {
+    scroll-timeline: --gallery block;
+  }
+
+  .gallery-frame {
+    timeline-scope: --gallery;
+  }
+
+  .gallery-frame .is-css-progress {
+    animation: gallery-grow linear both;
+    animation-timeline: --gallery;
+  }
+
+  .gallery.is-css .tile {
+    animation: gallery-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0px entry 120px;
+  }
+}
+
+@keyframes gallery-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes gallery-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+}

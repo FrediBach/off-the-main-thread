@@ -1,0 +1,13 @@
+.comments article {
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.comments h3 {
+  font-weight: 600;
+}
+
+.comments.is-contained > section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 2000px;
+}

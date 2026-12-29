@@ -1,0 +1,16 @@
+{
+  "targets": {
+    "release": {
+      "outFile": "src/wasm/kernels.wasm",
+      "optimizeLevel": 3,
+      "shrinkLevel": 0,
+      "noAssert": true
+    }
+  },
+  "options": {
+    "runtime": "stub",
+    "enable": ["simd"],
+    "initialMemory": 16,
+    "exportRuntime": false
+  }
+}

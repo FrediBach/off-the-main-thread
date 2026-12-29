@@ -1,0 +1,43 @@
+.widget {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.widget .chart {
+  height: 1.75rem;
+  border-radius: 2px;
+  background: var(--heat-low);
+}
+
+.widget .details {
+  color: var(--muted-foreground);
+}
+
+/* The script version sets these classes. */
+.widget.is-wide {
+  grid-template-columns: 5rem 1fr;
+}
+
+.widget.is-small .details {
+  display: none;
+}
+
+/* The CSS version asks the container. */
+.widget-slot.is-container {
+  container-type: inline-size;
+}
+
+@container (width >= 200px) {
+  .widget {
+    grid-template-columns: 5rem 1fr;
+  }
+}
+
+@container (width < 110px) {
+  .widget .details {
+    display: none;
+  }
+}

@@ -1,0 +1,338 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+    --color-before: var(--before);
+    --color-after: var(--after);
+    --color-needle: var(--needle);
+    --color-signal: var(--signal);
+    --color-grid: var(--grid);
+    --color-heat-low: var(--heat-low);
+    --color-heat-high: var(--heat-high);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * After Braun: a pale housing holds dark, recessed displays and a plate with keys.
+ * What you read is on a display, what you can change is a key.
+ */
+:root {
+    /* Housing */
+    --background: #eaeae3;
+    --foreground: #252722;
+    --card: #f4f4ed;
+    --card-foreground: #252722;
+    --popover: #f4f4ed;
+    --popover-foreground: #252722;
+    --primary: #252722;
+    --primary-foreground: #ffffff;
+    --secondary: #dcddd5;
+    --secondary-foreground: #252722;
+    --muted: #dedfd7;
+    --muted-foreground: #5a5c56;
+    --accent: #dcddd5;
+    --accent-foreground: #252722;
+    --destructive: #a33c18;
+    --border: #b8bab1;
+    --input: #969c90;
+    --ring: #7d8478;
+    --radius: 0.25rem;
+    --focus: #185579;
+    --needle: #ce4d20;
+    --before: #ce4d20;
+    --after: #3f5c39;
+    --grid: #d3d5cb;
+    --heat-low: #c3ccba;
+    --heat-high: #2f3f2b;
+    --code-ident: #252722;
+    --code-key: #a33c18;
+    --code-str: #45613e;
+    --code-num: #8a5a00;
+    --code-fn: #185579;
+    --code-comment: #6a6c65;
+
+    /* Materials */
+    --desk: radial-gradient(ellipse at 50% 0, #e5e5dc, #c9ccc4 85%);
+    --enamel: linear-gradient(115deg, #f1f1eb, #e5e6de 95%);
+    --masthead: linear-gradient(90deg, #f1f1eb, #e9eae3);
+    --case-edge: #aeb1a8;
+    --case-shadow: 0 2px 0 #f7f7f0 inset, 0 -2px 0 #b9bcb4 inset, 0 5px 0 #a6a99f, 0 7px 0 #84897f, 0 22px 40px -17px #343a3166;
+    --plate: linear-gradient(90deg, #d2d5ce, #e1e3dc 55%, #cfd3cb);
+    --plate-edge: #a8aca2;
+    --plate-shine: #ffffffa0;
+    --bezel: #bec1b8;
+    --bezel-shine: #ffffff;
+    --key: linear-gradient(155deg, #f6f7ef, #c9cdc3);
+    --key-edge: #9a9f95;
+    --key-ink: #252722;
+    --key-shadow: 0 2px 2px #44444444, 0 1px 0 #ffffff inset;
+    --key-on: linear-gradient(155deg, #51564e, #30352f);
+    --key-on-edge: #30352f;
+    --key-on-ink: #ffffff;
+    --key-on-lamp: #e1e7d8;
+
+    /* Displays. Canvases read these through themeColor(), so they have to be hex values. */
+    --display-background: #292e2d;
+    --display-foreground: #f0f0df;
+    --display-card: #292e2d;
+    --display-secondary: #3e4542;
+    --display-muted: #373d3b;
+    --display-muted-foreground: #bcc2b6;
+    --display-border: #454c49;
+    --display-input: #69726b;
+    --display-ring: #7f8a80;
+    --display-grid: #3b4240;
+    --display-heat-low: #525f55;
+    --display-heat-high: #f0f0df;
+    --display-signal: #ef8653;
+    --display-edge: #222724;
+    color-scheme: light;
+}
+
+.dark {
+    --background: #303332;
+    --foreground: #eceddf;
+    --card: #282b2a;
+    --card-foreground: #eceddf;
+    --popover: #3a3f3c;
+    --popover-foreground: #eceddf;
+    --primary: #eceddf;
+    --primary-foreground: #252722;
+    --secondary: #434845;
+    --secondary-foreground: #eceddf;
+    --muted: #3d423f;
+    --muted-foreground: #b0b5aa;
+    --accent: #4a504c;
+    --accent-foreground: #eceddf;
+    --destructive: #ffae82;
+    --border: #4f5551;
+    --input: #6d746e;
+    --ring: #868f86;
+    --focus: #8cc3e6;
+    --needle: #ef7a45;
+    --before: #e9773f;
+    --after: #b4cba6;
+    --grid: #3d423f;
+    --heat-low: #525f55;
+    --heat-high: #f0f0df;
+    --code-ident: #eceddf;
+    --code-key: #f2a27c;
+    --code-str: #b4cba6;
+    --code-num: #e3c27a;
+    --code-fn: #9ccae6;
+    --code-comment: #9ba196;
+
+    --desk: radial-gradient(ellipse at 50% 0, #232625, #121413 85%);
+    --enamel: linear-gradient(115deg, #383b39, #2b2d2c 95%);
+    --masthead: linear-gradient(90deg, #383b39, #313433);
+    --case-edge: #171918;
+    --case-shadow: 0 1px 0 #575d59 inset, 0 -2px 0 #1f2221 inset, 0 5px 0 #1c1f1e, 0 7px 0 #0c0d0d, 0 22px 40px -17px #000000;
+    --plate: linear-gradient(90deg, #262a28, #303532 55%, #242826);
+    --plate-edge: #1a1d1b;
+    --plate-shine: #ffffff14;
+    --bezel: #1d201f;
+    --bezel-shine: #4a504c;
+    --key: linear-gradient(155deg, #5a605b, #3a3f3b);
+    --key-edge: #1c1f1d;
+    --key-ink: #f0f0df;
+    --key-shadow: 0 2px 2px #00000066, 0 1px 0 #ffffff24 inset;
+    --key-on: linear-gradient(155deg, #dcdfd2, #f1f2e8);
+    --key-on-edge: #1c1f1d;
+    --key-on-ink: #252722;
+    --key-on-lamp: #3f5c39;
+
+    --display-background: #171a19;
+    --display-card: #171a19;
+    --display-secondary: #303533;
+    --display-muted: #272b2a;
+    --display-border: #353b38;
+    --display-input: #5d655f;
+    --display-grid: #2a2f2d;
+    --display-heat-low: #46534a;
+    --display-edge: #0d0f0e;
+    color-scheme: dark;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+    }
+  body {
+    @apply bg-background text-foreground;
+    background-image: url("./assets/grain.png"), var(--desk);
+    font-variant-numeric: tabular-nums;
+    }
+  html {
+    @apply font-sans;
+    }
+}
+
+/* One focus style for everything, strong enough for shaded keys. Not in a layer, so that it wins over utilities. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* The housing. The grain is a bitmap: an SVG filter would be computed again with each repaint, during measurements. */
+@utility housing {
+  border: 1px solid var(--case-edge);
+  border-radius: 10px;
+  background: url("./assets/grain.png"), var(--enamel);
+  box-shadow: var(--case-shadow);
+}
+
+/* The part of the housing that stays on top while the page scrolls below it. */
+@utility masthead {
+  background: url("./assets/grain.png"), var(--masthead);
+}
+
+/* A ribbed strip that carries keys and nothing else. */
+@utility plate {
+  border-block: 1px solid var(--plate-edge);
+  background:
+    repeating-linear-gradient(0deg, #ffffff11 0 1px, #77777718 1px 2px, #ffffff11 2px 4px),
+    url("./assets/grain.png"),
+    var(--plate);
+  box-shadow: 0 1px 0 var(--plate-shine) inset, 0 -1px 0 var(--plate-shine) inset;
+}
+
+/* A recessed display. Everything inside it, including slide demos, gets the display's colours in both themes. */
+@utility display {
+  --background: var(--display-background);
+  --foreground: var(--display-foreground);
+  --card: var(--display-card);
+  --card-foreground: var(--display-foreground);
+  --primary: var(--display-foreground);
+  --primary-foreground: var(--display-background);
+  --secondary: var(--display-secondary);
+  --secondary-foreground: var(--display-foreground);
+  --muted: var(--display-muted);
+  --muted-foreground: var(--display-muted-foreground);
+  --accent: var(--display-secondary);
+  --accent-foreground: var(--display-foreground);
+  --destructive: #ffae82;
+  --border: var(--display-border);
+  --input: var(--display-input);
+  --ring: var(--display-ring);
+  --focus: #8cc3e6;
+  --signal: var(--display-signal);
+  --before: #e9773f;
+  --after: #b4cba6;
+  --grid: var(--display-grid);
+  --heat-low: var(--display-heat-low);
+  --heat-high: var(--display-heat-high);
+  --code-ident: #f0f0df;
+  --code-key: #f2a27c;
+  --code-str: #b4cba6;
+  --code-num: #e3c27a;
+  --code-fn: #9ccae6;
+  --code-comment: #a0a69b;
+  --key: linear-gradient(155deg, #59605a, #3b413d);
+  --key-edge: #1a1d1b;
+  --key-ink: #f0f0df;
+  --key-shadow: 0 2px 2px #00000055, 0 1px 0 #ffffff24 inset;
+  --key-on: linear-gradient(155deg, #dcdfd2, #f1f2e8);
+  --key-on-edge: #1a1d1b;
+  --key-on-ink: #252722;
+  --key-on-lamp: #3f5c39;
+  overflow: hidden;
+  border: 1px solid var(--display-edge);
+  border-radius: 4px;
+  background: var(--display-background);
+  color: var(--display-foreground);
+  box-shadow: 0 2px 4px #0b0f0d88 inset, 0 0 0 3px var(--bezel), 0 1px 0 3px var(--bezel-shine);
+  color-scheme: dark;
+}
+
+/* A key that can be pressed. It works on the element itself or as the cap inside a larger button. */
+@utility key {
+  border: 1px solid var(--key-edge);
+  background: var(--key);
+  box-shadow: var(--key-shadow);
+  color: var(--key-ink);
+
+  :hover > &, &:hover {
+    filter: brightness(0.96);
+  }
+}
+
+/* Selected: the key stays down and its lamp is lit. */
+@utility key-on {
+  position: relative;
+  border: 1px solid var(--key-on-edge);
+  background: var(--key-on);
+  box-shadow: 0 1px 2px #11111177 inset, 0 1px 0 #ffffff33;
+  color: var(--key-on-ink);
+}
+
+/* The one key that starts the main task. */
+@utility key-start {
+  border: 1px solid #8f3212;
+  background: linear-gradient(150deg, #d9602f, #b84317);
+  box-shadow: 0 2px 2px #44444455, 0 1px 0 #ffb990 inset;
+  color: #ffffff;
+
+  :hover > &, &:hover {
+    filter: brightness(0.94);
+  }
+}
+
+@utility field {
+  border: 1px solid var(--input);
+  border-radius: 3px;
+  background: var(--card);
+  box-shadow: 0 1px 3px #343a3133 inset;
+}
+
+/* sugar-high token colours */
+.code {
+  font-variant-ligatures: none;
+  --sh-class: var(--code-fn);
+  --sh-identifier: var(--code-ident);
+  --sh-sign: var(--muted-foreground);
+  --sh-property: var(--code-ident);
+  --sh-entity: var(--code-fn);
+  --sh-jsxliterals: var(--code-ident);
+  --sh-string: var(--code-str);
+  --sh-keyword: var(--code-key);
+  --sh-comment: var(--code-comment);
+  --sh-number: var(--code-num);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

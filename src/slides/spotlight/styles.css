@@ -1,0 +1,12 @@
+.spotlight-glow {
+  position: absolute;
+  top: -9rem;
+  left: -9rem;
+  width: 18rem;
+  height: 18rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--ring), transparent);
+  opacity: 0.55;
+  pointer-events: none;
+  transform: translate(var(--spot-x, 50vw), var(--spot-y, 6rem));
+}
