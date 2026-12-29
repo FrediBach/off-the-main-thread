@@ -76,6 +76,7 @@ export function Cover() {
         <div>
           <h2 className="font-semibold">Reading the meters</h2>
           <p className="mt-1 leading-relaxed">
+            <a className="underline" href="#/algorithm-first">Try recording a trace on slide 1</a> to see where the time goes.{' '}
             The top meters show reference medians at default settings. Hover or focus a meter for its reference environment. Each step on the logarithmic scale
             means roughly 3× more improvement in the first metric. All six light at 1,000×. Your results appear under
             “This device”. Use the presentation button on a slide to focus on its primary result.

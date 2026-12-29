@@ -90,6 +90,12 @@ export function SlideView({ slide, presenting, shortcut }: { slide: SlideDef; pr
         <h1 className="text-[2rem] leading-[1.08] font-bold tracking-[-0.04em] text-balance">{slide.title}</h1>
         <p className="my-3 font-medium">{slide.question}</p>
         {presenting ? notes : explanation}
+        {slide.measurement && (
+          <section className="mt-3.5 max-w-[62ch] text-sm leading-normal">
+            <h2 className="font-semibold">How to measure</h2>
+            {slide.measurement}
+          </section>
+        )}
         <span className="sr-only" role="status">{announcement}</span>
       </div>
 

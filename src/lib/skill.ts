@@ -24,6 +24,12 @@ description: Finds and fixes performance problems in web front ends. Use when a 
 - Check for unnecessary work. Cancel obsolete requests, bound queues and pause invisible visual updates. Protect shared requests, pending writes and required background processing.
 - Record frame gaps and long tasks separately. Excess frame time over 50 ms sums the portion of each animation callback gap above 50 ms. Two 70 ms gaps contribute 40 ms. A long task measures uninterrupted main-thread work. A frame gap can include multiple tasks and waiting.
 
+## How to measure
+
+- In Chrome DevTools, open Performance, start recording, reproduce one slow interaction and stop. Select it in Interactions to find the longest phase. Zoom into that interval on Main and use Bottom-up to identify expensive calls.
+- To time a specific operation, capture \`const start = performance.now()\` just before it and call \`performance.measure('match orders', { start })\` immediately afterwards. Inspect Timings in the trace. This measures elapsed time through the call, excluding any later paint. Repeat the comparison without recording to check for profiler overhead.
+- For real visits, [web-vitals](https://github.com/GoogleChrome/web-vitals) provides \`onINP\`, \`onLCP\` and \`onCLS\`. Register each once per page with the app’s reporting callback. Use \`web-vitals/attribution\` for the INP phase breakdown. A single local click cannot establish field INP.
+
 ## Review only
 
 Leave files unchanged. Cite the location and observable code behaviour. Without a trace, label timing hypotheses as unmeasured and propose a reproduction with realistic data, the action to take and the metric to capture. Describe possible fixes conditionally.

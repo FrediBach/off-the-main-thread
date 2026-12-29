@@ -86,6 +86,11 @@ export const feedbackSlide: SlideDef = {
   problem: 'A report sets its status to Exporting and immediately does 160 ms of simulated work. The browser cannot show the update until the handler returns.',
   fix: 'Show feedback, give the browser a chance to paint and then work in short slices. Use “Try export” to see how long a real click waited before the handler, during it and until the next paint.',
   caveat: 'Finishing can take longer. Run measures scripted feedback at a paint opportunity. Real click timings are rounded and short events may be omitted. Page INP considers interactions across a visit.',
+  library: {
+    name: 'web-vitals',
+    url: 'https://github.com/GoogleChrome/web-vitals#inpattribution',
+    description: 'reports Interaction to Next Paint (INP) across a visit. Use onINP from web-vitals/attribution to see how much time went into input delay, processing and waiting for paint.',
+  },
   variants: {
     before: {
       label: 'work before paint', file: 'export.ts',

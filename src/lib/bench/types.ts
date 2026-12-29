@@ -95,6 +95,7 @@ export interface SlideDef {
   problem: ReactNode
   fix: ReactNode
   /** When this technique does not pay off. */
+  measurement?: ReactNode
   caveat: ReactNode
   library?: { name: string; url: string; description: string }
   agent: AgentGuidance
